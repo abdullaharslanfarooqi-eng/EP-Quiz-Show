@@ -190,6 +190,28 @@ label{font-size:13px;color:var(--mut);font-weight:600;display:block;margin:0 0 4
 .guide pre{padding:10px;overflow:auto}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:50;opacity:0;transition:opacity .25s;pointer-events:none}
 .toast.on{opacity:1}
+
+/* ---- lively extras ---- */
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:40}
+.mascot{font-size:34px;line-height:1}
+.teamno{display:inline-block;margin:6px auto 4px;background:var(--acc);color:#fff;font-weight:900;font-size:30px;padding:6px 20px;border-radius:14px}
+.avgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.av{background:#F3F4FB;color:inherit;border:2px solid transparent;font-size:24px;padding:6px 0;border-radius:10px}
+.av.on{border-color:var(--acc);background:#ECEEFB;transform:scale(1.08)}
+.mem{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.jk{background:#fff;color:var(--D);border:2px dashed var(--D);font-size:15px;padding:12px;border-radius:14px}
+.jk.on{background:var(--D);color:#fff;border-style:solid;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.02)}}
+.gain{font-size:40px;font-weight:900;color:var(--ok);margin:4px 0;animation:pop .5s both}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+.extras{display:flex;gap:1.2vw;flex-wrap:wrap;justify-content:center;margin-top:1.2vw}
+.xchip{background:#fff;border:1px solid var(--line);border-radius:99px;padding:.5vw 1.4vw;font-size:1.7vw;font-weight:600;animation:rise .6s .4s both}
+.brow .av2{font-size:1.15em}
+.mv{font-size:.7em;font-weight:900;min-width:3em;text-align:center}
+.mv.up{color:var(--ok)}.mv.dn{color:var(--bad)}.mv.eq{color:var(--mut)}.mv.new{color:var(--acc)}
+.pod .pav{font-size:5vw;line-height:1;margin-bottom:.4vw;animation:pop .6s both}
+.nm.click{cursor:pointer}.nm.click:hover{text-decoration:underline}
+.tmem{font-size:13px;background:#F6F7FC;border-radius:8px;padding:6px 10px;margin:2px 0 6px 34px;line-height:1.5}
 </style></head>
 <body><div id="app"></div>
 <script>/* QR code generator (MIT, Kazuhiko Arase) */
@@ -2592,13 +2614,40 @@ const DB = MODE === 'online' ? FireDB(FIREBASE_CONFIG) : LocalDB();
 /* ---------------- shared logic ---------------- */
 function timerLeft(t) { if (!t) return 0; return t.running ? Math.max(0, t.endsAt - DB.now()) : Math.max(0, t.remaining || 0); }
 function ranking(teams, scores) {
-  const arr = Object.entries(teams || {}).map(([k, t]) => ({ k, no: tno(k), name: t.name, pts: scores?.[k]?.pts || 0, tb: scores?.[k]?.tb || 0 }));
+  const arr = Object.entries(teams || {}).map(([k, t]) => ({ k, no: tno(k), name: t.name, avatar: t.avatar || '🎯', pts: scores?.[k]?.pts || 0, tb: scores?.[k]?.tb || 0 }));
   arr.sort((a, b) => b.pts - a.pts || b.tb - a.tb || a.no - b.no);
   let r = 0; arr.forEach((x, i) => { if (i === 0 || x.pts !== arr[i - 1].pts || x.tb !== arr[i - 1].tb) r = i + 1; x.rank = r; });
   return arr;
 }
 function isOnline(presence, k) { const t = presence?.[k]; return !!t && DB.now() - t < 25000; }
 
+const AVATARS = ['🦊', '🐼', '🐨', '🐸', '🐙', '🦄', '🐬', '🦋', '🐳', '🦖', '🦉', '🐧', '🦩', '🐢', '🐺', '🦈'];
+function confetti(n = 160, dur = 3500) {
+  const cv = document.createElement('canvas'); cv.className = 'confetti'; document.body.appendChild(cv);
+  const W = cv.width = innerWidth, H = cv.height = innerHeight, x = cv.getContext('2d');
+  const cols = ['#E5394F', '#2F6FDE', '#14A05A', '#8A4FD8', '#3B3FB6', '#FF7A45', '#13B5C8', '#E84393'];
+  const P = Array.from({ length: n }, () => ({ x: Math.random() * W, y: -20 - Math.random() * H * 0.6, vx: (Math.random() - .5) * 3, vy: 2 + Math.random() * 4, r: Math.random() * 6.28, vr: (Math.random() - .5) * .3, w: 6 + Math.random() * 8, h: 8 + Math.random() * 10, c: cols[rand(cols.length)] }));
+  const t0 = performance.now();
+  (function f(t) { x.clearRect(0, 0, W, H); P.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .04; p.r += p.vr; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); x.restore(); }); if (t - t0 < dur) requestAnimationFrame(f); else cv.remove(); })(t0);
+}
+const Sound = (() => {
+  let ctx;
+  const c = () => ctx || (ctx = new (window.AudioContext || window.webkitAudioContext)());
+  function tone(f, d = .15, type = 'sine', v = .2, when = 0) { const a = c(), o = a.createOscillator(), g = a.createGain(), t = a.currentTime + when; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(a.destination); o.start(t); o.stop(t + d + .05); }
+  function noise(d = .5, v = .15, when = 0, hp = 3000) { const a = c(), b = a.createBuffer(1, Math.floor(a.sampleRate * d), a.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length); const s = a.createBufferSource(); s.buffer = b; const f = a.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp; const g = a.createGain(); g.gain.value = v; s.connect(f).connect(g).connect(a.destination); s.start(a.currentTime + when); }
+  const safe = fn => (...a) => { try { fn(...a); } catch (e) { } };
+  return {
+    unlock: safe(() => c().resume()),
+    tick: safe(() => tone(950, .05, 'square', .04)),
+    tickHi: safe(() => tone(1400, .09, 'square', .08)),
+    open: safe(() => [523, 659, 784, 1047].forEach((f, i) => tone(f, .2, 'triangle', .18, i * .07))),
+    timeup: safe(() => { tone(220, .6, 'sawtooth', .13); tone(165, .7, 'sawtooth', .1, .05); }),
+    reveal: safe(() => { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .4, 'triangle', .18, i * .09)); noise(.6, .08, .45, 5000); }),
+    pop: safe(() => { tone(660, .08, 'sine', .15); tone(990, .12, 'sine', .12, .06); }),
+    drum: safe(() => { for (let i = 0; i < 16; i++) noise(.06, .1 + i * .012, i * .07, 700); noise(1.3, .22, 1.15, 2500); tone(523, .7, 'triangle', .14, 1.15); tone(784, .7, 'triangle', .12, 1.15); }),
+    fanfare: safe(() => { [[523, 0], [523, .16], [523, .32], [659, .48], [784, .8], [659, 1.12], [784, 1.28], [1047, 1.6]].forEach(([f, t], i, A) => tone(f, i === A.length - 1 ? 1.2 : .26, 'triangle', .2, t)); noise(1.6, .18, 1.6, 3000); })
+  };
+})();
 const SAMPLE_QUIZ = {
  "title": "EP New Year Quiz Show",
  "questions": [
@@ -2651,7 +2700,7 @@ function Student() {
   const app = $('#app');
   let pin = params.get('pin') || '';
   let meta = null, teams = {}, current = null, reveal = null, scores = {}, myAns = null, me = null;
-  let unsub = [], ansUnsub = null, picked = null, joinErr = '', busy = false, connected = true, rejoinNo = null;
+  let unsub = [], ansUnsub = null, picked = null, joinErr = '', busy = false, connected = true, rejoinMode = false, jokerOn = false, pickAv = AVATARS[rand(AVATARS.length)], confettiFor = '';
 
   function idKey() { return 'epq_team_' + pin; }
   function loadMe() { try { return JSON.parse(idStore.getItem(idKey())); } catch (e) { return null; } }
@@ -2675,7 +2724,7 @@ function Student() {
     if (!m) return pinScreen('No game found with PIN ' + pin + '.');
     DB.onConnection(c => { connected = c; schedule(render); });
     const g = `games/${pin}`;
-    unsub.push(DB.watch(g + '/meta', v => { const oldKey = meta?.qkey; meta = v; if (v && v.qkey !== oldKey) { picked = null; watchAns(); } schedule(render); }));
+    unsub.push(DB.watch(g + '/meta', v => { const oldKey = meta?.qkey; meta = v; if (v && v.qkey !== oldKey) { picked = null; jokerOn = false; watchAns(); } schedule(render); }));
     unsub.push(DB.watch(g + '/teams', v => { teams = v || {}; verifyMe(); schedule(render); }));
     unsub.push(DB.watch(g + '/current', v => { current = v; schedule(render); }));
     unsub.push(DB.watch(g + '/reveal', v => { reveal = v; schedule(render); }));
@@ -2699,31 +2748,42 @@ function Student() {
 
   async function join() {
     if (busy) return;
-    const no = parseInt($('#teamNo').value, 10), name = $('#teamName').value.trim().replace(/\s+/g, ' ').slice(0, 24);
-    if (!no) { joinErr = 'Choose your team number.'; return render(); }
-    if (!name) { joinErr = 'Type a team name.'; return render(); }
-    if (!meta.reg) { joinErr = 'Registration is closed.'; return render(); }
-    if (Object.entries(teams).some(([k, t]) => tno(k) !== no && t.name.toLowerCase() === name.toLowerCase())) { joinErr = 'Another team already uses that name.'; return render(); }
-    busy = true;
-    const code = String(1000 + rand(9000));
-    const ok = await DB.claim(`games/${pin}/teams/${tk(no)}`, { name, code, joined: DB.now() });
+    const name = $('#teamName').value.trim().replace(/\s+/g, ' ').slice(0, 24);
+    const members = $$('[data-m]').map(i => i.value.trim().replace(/\s+/g, ' ').slice(0, 20)).filter(Boolean);
+    const err = m => { joinErr = m; $('#jerr').textContent = m; };
+    if (!name) return err('Type a team name.');
+    if (members.length < 2) return err('Type the names of at least 2 team members.');
+    if (!meta.reg) return err('Registration is closed.');
+    if (Object.values(teams).some(t => t.name.toLowerCase() === name.toLowerCase())) return err('Another team already uses that name.');
+    busy = true; err('');
+    $('#join').textContent = 'Joining…';
+    const code = String(1000 + rand(9000)), max = meta.maxTeams || 30;
+    let no = 0;
+    for (let n = 1; n <= max; n++) {
+      if (teams[tk(n)]) continue;
+      if (await DB.claim(`games/${pin}/teams/${tk(n)}`, { name, code, joined: DB.now(), avatar: pickAv, members })) { no = n; break; }
+    }
     busy = false;
-    if (!ok) { rejoinNo = no; joinErr = ''; return render(); }
+    if (!no) { $('#join').textContent = 'Join'; return err('All team places are full. Please tell the teacher.'); }
     me = { no, code, name }; idStore.setItem(idKey(), JSON.stringify(me)); me.fresh = true;
     heartbeat(); watchAns(); render();
   }
   async function rejoin() {
-    const no = rejoinNo || parseInt($('#rjNo').value, 10), code = $('#rjCode').value.trim();
-    const t = await DB.get(`games/${pin}/teams/${tk(no)}`);
-    if (!t || t.code !== code) { joinErr = 'That code does not match team ' + no + '. Ask the teacher.'; return render(); }
+    const no = parseInt($('#rjNo').value, 10), code = $('#rjCode').value.trim();
+    const t = no ? await DB.get(`games/${pin}/teams/${tk(no)}`) : null;
+    if (!t || t.code !== code) { joinErr = 'That code does not match team ' + (no || '?') + '. Ask the teacher.'; return renderJoin(true); }
     me = { no, code, name: t.name }; idStore.setItem(idKey(), JSON.stringify(me));
-    joinErr = ''; rejoinNo = null; heartbeat(); watchAns(); render();
+    joinErr = ''; rejoinMode = false; heartbeat(); watchAns(); render();
   }
+  function canJoker() { return meta.jokers !== false && current && !current.tiebreak && me && !teams[tk(me.no)]?.joker; }
   async function submit() {
     if (picked == null || busy || !me) return;
     if (!meta.voting || timerLeft(meta.timer) <= 0) { toast('Voting is closed'); return; }
     busy = true;
-    const ok = await DB.claim(`games/${pin}/answers/${meta.qkey}/${tk(me.no)}`, { c: picked, t: DB.now() });
+    const useJ = jokerOn && canJoker();
+    const ans = { c: picked, t: DB.now() }; if (useJ) ans.j = true;
+    const ok = await DB.claim(`games/${pin}/answers/${meta.qkey}/${tk(me.no)}`, ans);
+    if (ok && useJ) await DB.set(`games/${pin}/teams/${tk(me.no)}/joker`, meta.qkey);
     busy = false;
     if (!ok) toast('Your team already answered');
   }
@@ -2735,7 +2795,8 @@ function Student() {
   }
 
   function header() {
-    return `<div class="stu-head"><div class="stu-team">${esc(teams[tk(me.no)]?.name || me.name)}<small>Team ${me.no}</small></div>
+    const t = teams[tk(me.no)] || {};
+    return `<div class="stu-head"><div class="row" style="gap:10px;flex-wrap:nowrap"><span class="mascot">${esc(t.avatar || '🎯')}</span><div class="stu-team">${esc(t.name || me.name)}<small>Team ${me.no}${t.joker ? ' · joker used' : (meta.jokers !== false ? ' · 🃏 joker ready' : '')}</small></div></div>
       <span class="pill ${connected ? 'ok' : 'bad'}">${connected ? 'Connected' : 'Reconnecting…'}</span></div>`;
   }
   function myScoreBox() {
@@ -2749,20 +2810,24 @@ function Student() {
     if (!meta) return;
     if (!me) return renderJoin();
     const ph = meta.phase;
+    const myK = tk(me.no);
     let body = '';
     if (me.fresh && (ph === 'lobby' || ph === 'round')) {
-      body = `<div class="card status"><div class="icon">✅</div><h2>You're in!</h2><p class="big">Team ${me.no}: <b>${esc(me.name)}</b></p>
-        <p class="mut">If your phone changes or disconnects, rejoin with this code:</p><div class="code">${esc(me.code)}</div>
+      const t = teams[myK] || {};
+      body = `<div class="card status"><div class="icon" style="font-size:72px">${esc(t.avatar || '🎯')}</div><h2>You're in!</h2>
+        <div class="teamno">Team ${me.no}</div><p class="big"><b>${esc(t.name || me.name)}</b></p>
+        <p class="mut small">${esc((t.members || []).join(' · '))}</p>
+        <p class="mut">If your phone changes or disconnects, rejoin with team number <b>${me.no}</b> and this code:</p><div class="code">${esc(me.code)}</div>
         <p class="mut small">Wait for the first question on the big screen.</p></div>`;
     } else if (ph === 'lobby') {
-      body = `<div class="card status"><div class="icon">👀</div><h2>Get ready</h2><p class="mut">Watch the big screen. Your rejoin code is <b>${esc(me.code)}</b>.</p></div>${myScoreBox()}`;
+      body = `<div class="card status"><div class="icon">👀</div><h2>Get ready</h2><p class="mut">Watch the big screen. Team ${me.no} · rejoin code <b>${esc(me.code)}</b>.</p></div>${myScoreBox()}`;
     } else if (ph === 'round') {
       body = `<div class="card status"><div class="icon">🎬</div><h2>${esc(current?.round || 'Next round')}</h2><p class="mut">Coming up next…</p></div>${myScoreBox()}`;
     } else if (ph === 'question' && current) {
       const info = `<div class="qinfo"><span>${esc(current.round || '')} · Q${current.num}</span><span class="qtimer">${Math.ceil(timerLeft(meta.timer) / 1000)}</span></div>`;
-      const extra = current.double ? '<span class="pill">Double points</span>' : current.tiebreak ? '<span class="pill">Tie-breaker</span>' : '';
+      const extra = current.double ? '<span class="pill bad">Double points</span>' : current.tiebreak ? '<span class="pill">Tie-breaker</span>' : '';
       if (myAns) {
-        body = `${info}<div class="lock bg${LET[myAns.c]}"><span class="L">${LET[myAns.c]}</span><span>Answer locked</span></div>
+        body = `${info}<div class="lock bg${LET[myAns.c]}"><span class="L">${LET[myAns.c]}</span><span>Answer locked${myAns.j ? '<br><small>🃏 2× joker played</small>' : ''}</span></div>
           <div class="card status"><h2>✔ Submitted</h2><p class="mut">Wait for the answer to be revealed.</p></div>`;
       } else if (!meta.voting) {
         const closedAfter = !!meta.voteClosed;
@@ -2771,15 +2836,22 @@ function Student() {
       } else {
         const showT = meta.showQText !== false;
         body = `${info}${extra}<div class="opts ${picked != null ? 'chosen' : ''}">${LET.map((L, i) => `<button class="opt bg${L} ${picked === i ? 'sel' : ''}" data-i="${i}"><span class="L">${L}</span>${showT && current.options?.[i] ? `<span class="T">${esc(current.options[i])}</span>` : ''}</button>`).join('')}</div>
-          <button class="confirm ok" id="confirm" ${picked == null ? 'disabled' : ''}>${picked == null ? 'Tap an answer' : 'Confirm answer ' + LET[picked]}</button>`;
+          ${canJoker() ? `<button class="jk ${jokerOn ? 'on' : ''}" id="jk">${jokerOn ? '🃏 2× JOKER ON — double points if correct (tap to cancel)' : '🃏 Play your 2× joker here? (once per quiz)'}</button>` : ''}
+          <button class="confirm ok" id="confirm" ${picked == null ? 'disabled' : ''}>${picked == null ? 'Tap an answer' : 'Confirm answer ' + LET[picked] + (jokerOn && canJoker() ? ' with 2× joker' : '')}</button>`;
       }
     } else if (ph === 'reveal' && reveal) {
       const mine = myAns?.c;
       const right = mine === reveal.correct;
+      const got = reveal.awarded?.[myK] || 0;
+      const streak = scores?.[myK]?.streak || 0;
       body = `<div class="card status"><div class="icon">${mine == null ? '⏱' : right ? '🎉' : '❌'}</div>
         <h2>${mine == null ? 'No answer' : right ? 'Correct!' : 'Not this time'}</h2>
+        ${right && got ? `<div class="gain">+${got} points${myAns?.j ? ' 🃏' : ''}</div>` : ''}
+        ${right && streak >= 2 ? `<p class="big">🔥 ${streak} in a row!</p>` : ''}
+        ${reveal.fastest && reveal.fastest.no === me.no ? '<p class="big">⚡ Fastest correct team!</p>' : ''}
         <p class="big">Correct answer: <b>${LET[reveal.correct]}</b>${current?.options?.[reveal.correct] && meta.showQText !== false ? ' – ' + esc(current.options[reveal.correct]) : ''}</p>
-        ${mine != null && !right ? `<p class="mut">You chose ${LET[mine]}.</p>` : ''}</div>${myScoreBox()}`;
+        ${mine != null && !right ? `<p class="mut">You chose ${LET[mine]}.${myAns?.j ? ' Your joker is used up.' : ''}</p>` : ''}</div>${myScoreBox()}`;
+      if (right && confettiFor !== meta.qkey) { confettiFor = meta.qkey; setTimeout(() => confetti(90, 2600), 50); }
     } else if (ph === 'cancelled') {
       body = `<div class="card status"><div class="icon">🚫</div><h2>Question cancelled</h2><p class="mut">No points for this one.</p></div>${myScoreBox()}`;
     } else if (ph === 'board') {
@@ -2787,50 +2859,51 @@ function Student() {
     } else if (ph === 'final') {
       const r = ranking(teams, scores).find(x => x.no === me.no);
       body = `<div class="card status"><div class="icon">🏆</div><h2>Quiz finished!</h2>${meta.showScores && r ? `<p class="big">Your team finished <b>${ord(r.rank)}</b> with <b>${r.pts}</b> points.</p>` : '<p class="mut">Look at the big screen for the winners.</p>'}<p class="mut">Thank you for playing.</p></div>`;
+      if (r && r.rank <= 3 && confettiFor !== 'final') { confettiFor = 'final'; setTimeout(() => confetti(140, 3500), 50); }
     } else {
       body = `<div class="card status"><h2>Watch the big screen</h2></div>`;
     }
     app.innerHTML = `<div class="stu">${header()}<div class="stu-body">${body}</div></div>`;
     $$('.opt').forEach(b => b.onclick = () => { picked = +b.dataset.i; render(); });
     const c = $('#confirm'); if (c) c.onclick = submit;
+    const j = $('#jk'); if (j) j.onclick = () => { jokerOn = !jokerOn; render(); };
     if (me.fresh && ph !== 'lobby' && ph !== 'round') me.fresh = false;
   }
 
-  function renderJoin() {
+  function renderJoin(force) {
     const max = meta.maxTeams || 30;
-    if (rejoinNo || (!meta.reg)) {
-      app.innerHTML = `<div class="stu"><div class="stu-body" style="justify-content:center"><div class="card">
-        <h1>${rejoinNo ? 'Team ' + rejoinNo + ' is already registered' : 'Registration is closed'}</h1>
-        <p class="mut">If this is your team on a new phone, type your 4-digit rejoin code.</p>
-        ${rejoinNo ? '' : `<label>Team number</label><select id="rjNo">${Array.from({ length: max }, (_, i) => `<option value="${i + 1}">Team ${i + 1}</option>`).join('')}</select><div style="height:10px"></div>`}
+    if (rejoinMode || !meta.reg) {
+      if (!force && $('#rjForm')) { $('#jerr').textContent = joinErr; return; }
+      app.innerHTML = `<div class="stu"><div class="stu-body" style="justify-content:center"><div class="card" id="rjForm">
+        <h1>${meta.reg ? 'Rejoin your team' : 'Registration is closed'}</h1>
+        <p class="mut">If your team is already registered (for example on another phone), choose your team number and type your 4-digit rejoin code.</p>
+        <label>Team number</label><select id="rjNo"><option value="">Choose…</option>${Object.keys(teams).sort((a, b) => tno(a) - tno(b)).map(k => `<option value="${tno(k)}">Team ${tno(k)} – ${esc(teams[k].name)}</option>`).join('')}</select><div style="height:10px"></div>
         <label>Rejoin code</label><input id="rjCode" inputmode="numeric" maxlength="4" placeholder="e.g. 4821" style="font-size:24px;letter-spacing:4px;text-align:center">
-        ${joinErr ? `<p style="color:var(--bad)">${esc(joinErr)}</p>` : ''}
+        <p id="jerr" style="color:var(--bad);margin:8px 0 0">${esc(joinErr)}</p>
         <button id="rj" class="confirm" style="width:100%;margin-top:12px">Rejoin</button>
-        ${rejoinNo ? '<button id="back" class="sec" style="width:100%;margin-top:8px">Choose a different team number</button>' : ''}
+        ${meta.reg ? '<button id="back" class="sec" style="width:100%;margin-top:8px">Back to new team registration</button>' : ''}
         </div></div></div>`;
       $('#rj').onclick = rejoin;
-      const b = $('#back'); if (b) b.onclick = () => { rejoinNo = null; joinErr = ''; render(); };
+      const b = $('#back'); if (b) b.onclick = () => { rejoinMode = false; joinErr = ''; render(); };
       return;
     }
-    if ($('#teamNo') && $('#joinForm')) { // form already on screen: update in place so the keyboard stays open
-      $$('#teamNo option').forEach(o => { if (o.value) o.textContent = 'Team ' + o.value + (teams[tk(+o.value)] ? ' – taken' : ''); });
-      $('#jerr').textContent = joinErr; return;
-    }
-    const prevNo = '', prevName = '';
+    if ($('#joinForm')) { $('#jerr').textContent = joinErr; return; } // keep the keyboard open while other teams join
     app.innerHTML = `<div class="stu"><div class="stu-body" style="justify-content:center"><div class="card" id="joinForm">
       <div class="mut small" style="font-weight:700">${esc(meta.title)} · PIN ${esc(pin)}</div>
       <h1>Register your team</h1>
-      <label>Your team number (given by the teacher)</label>
-      <select id="teamNo"><option value="">Choose…</option>${Array.from({ length: max }, (_, i) => { const k = tk(i + 1); return `<option value="${i + 1}">Team ${i + 1}${teams[k] ? ' – taken' : ''}</option>`; }).join('')}</select>
-      <div style="height:12px"></div>
-      <label>Team name</label><input id="teamName" maxlength="24" placeholder="e.g. The Pi-rates" value="${esc(prevName)}">
+      <label>Team name</label><input id="teamName" maxlength="24" placeholder="e.g. The Pi-rates">
+      <label style="margin-top:14px">Pick your team mascot</label>
+      <div class="avgrid">${AVATARS.map(a => `<button class="av ${a === pickAv ? 'on' : ''}" data-av="${a}">${a}</button>`).join('')}</div>
+      <label style="margin-top:14px">Team members – at least 2 (names or nicknames)</label>
+      <div class="mem">${Array.from({ length: 6 }, (_, i) => `<input data-m="${i}" maxlength="20" placeholder="Member ${i + 1}">`).join('')}</div>
       <p id="jerr" style="color:var(--bad);margin:8px 0 0">${esc(joinErr)}</p>
-      <button id="join" class="confirm" style="width:100%;margin-top:14px">Join</button>
+      <button id="join" class="confirm" style="width:100%;margin-top:10px">Join</button>
       <button id="haveCode" class="ghost" style="width:100%;margin-top:6px">Already registered? Rejoin with code</button>
+      <p class="mut small" style="text-align:center;margin:6px 0 0">Your team number is given automatically.</p>
       </div></div></div>`;
-    if (prevNo) $('#teamNo').value = prevNo;
+    $$('.av').forEach(b => b.onclick = () => { pickAv = b.dataset.av; $$('.av').forEach(x => x.classList.toggle('on', x === b)); });
     $('#join').onclick = join;
-    $('#haveCode').onclick = () => { const v = parseInt($('#teamNo').value, 10); rejoinNo = v || null; if (!v) { joinErr = 'Choose your team number first.'; } render(); };
+    $('#haveCode').onclick = () => { rejoinMode = true; joinErr = ''; render(); };
   }
 }
 
@@ -2840,8 +2913,8 @@ function Student() {
 function Screen() {
   const app = $('#app');
   const pin = params.get('pin');
-  let meta = null, teams = {}, current = null, reveal = null, scores = {}, answers = {}, ansUnsub = null, lastMedia = null, unlocked = false;
-  let lastKey = '';
+  let meta = null, teams = {}, current = null, reveal = null, scores = {}, answers = {}, ansUnsub = null, lastMedia = null, unlocked = false, boardPrev = {};
+  let lastKey = '', prevS = null, lastSec = null;
   if (!pin) { app.innerHTML = '<div class="center"><h2>Open this screen from the host panel.</h2></div>'; return; }
   (async () => {
     try { await DB.init(); } catch (e) { app.innerHTML = `<div class="center"><h2>No connection: ${esc(e.message)}</h2></div>`; return; }
@@ -2851,6 +2924,7 @@ function Screen() {
     DB.watch(g + '/current', v => { current = v; schedule(render); });
     DB.watch(g + '/reveal', v => { reveal = v; schedule(render); });
     DB.watch(g + '/scores', v => { scores = v || {}; schedule(render); });
+    DB.watch(g + '/boardPrev', v => { boardPrev = v || {}; schedule(render); });
     setInterval(tick, 200);
   })();
   function watchAns() { ansUnsub && ansUnsub(); answers = {}; if (meta?.qkey) ansUnsub = DB.watch(`games/${pin}/answers/${meta.qkey}`, v => { answers = v || {}; schedule(render); }); }
@@ -2868,6 +2942,8 @@ function Screen() {
     $('.v', el).textContent = s;
     const c = $('circle.fg', el); if (c) c.style.strokeDashoffset = (283 * (1 - left / total)).toFixed(1);
     el.classList.toggle('low', s <= 5 && meta.voting);
+    if (meta.voting && meta.timer.running && s !== lastSec && s > 0 && s <= 10 && unlocked && meta.sound !== false) (s <= 5 ? Sound.tickHi : Sound.tick)();
+    lastSec = s;
   }
   function timerSVG() {
     return `<div class="timer"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="#fff" stroke="#E1E5EF" stroke-width="8"/><circle class="fg" cx="50" cy="50" r="45" fill="none" stroke="#3B3FB6" stroke-width="8" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="0"/></svg><div class="v"></div></div>`;
@@ -2879,10 +2955,20 @@ function Screen() {
     const nTeams = Object.keys(teams).length;
     const nAns = Object.keys(answers).filter(k => teams[k]).length;
     // keep media element alive between renders of the same question
+    if (unlocked && meta.sound !== false && prevS) {
+      if (meta.voting && !prevS.voting) Sound.open();
+      if (!meta.voting && prevS.voting && meta.voteClosed && timerLeft(meta.timer) <= 0) Sound.timeup();
+      if (ph === 'reveal' && prevS.ph !== 'reveal') Sound.reveal();
+      if (ph === 'board' && prevS.ph !== 'board') Sound.drum();
+      if (ph === 'final' && prevS.ph !== 'final') Sound.fanfare();
+      if (ph === 'lobby' && nTeams > prevS.nTeams) Sound.pop();
+    }
+    const enteredFinal = ph === 'final' && prevS && prevS.ph !== 'final';
+    prevS = { ph, voting: meta.voting, nTeams };
     const T = JSON.stringify(teams), S = JSON.stringify(scores);
     const key = ph + '|' + meta.title + '|' + (ph === 'lobby' ? T + meta.reg
       : ph === 'question' || ph === 'reveal' ? [meta.qkey, meta.voting, meta.voteClosed, meta.showQText, JSON.stringify(reveal), JSON.stringify(current)].join('|')
-      : ph === 'board' || ph === 'final' ? T + S + meta.boardTop
+      : ph === 'board' || ph === 'final' ? T + S + meta.boardTop + JSON.stringify(boardPrev)
       : JSON.stringify(current));
     if (key === lastKey) { const a = $('#ansN'); if (a) a.textContent = nAns; const b = $('#ansT'); if (b) b.textContent = nTeams; return; }
     lastKey = key;
@@ -2896,7 +2982,7 @@ function Screen() {
         <div class="join">Scan the QR code or go to<br><b>${esc(short.split('?')[0])}</b></div>
         <div class="join" style="margin-top:1.4vw">Game PIN</div><div class="pin">${esc(pin)}</div>
         <div class="count">${nTeams} team${nTeams === 1 ? '' : 's'} registered${meta.reg ? '' : ' · registration closed'}</div>
-        <div class="chips">${list.map(([k, t]) => `<span class="chip"><i>${tno(k)}</i>${esc(t.name)}</span>`).join('')}</div></div></div>`;
+        <div class="chips">${list.map(([k, t]) => `<span class="chip">${esc(t.avatar || '🎯')} <i>${tno(k)}</i>${esc(t.name)}</span>`).join('')}</div></div></div>`;
     } else if (ph === 'round') {
       main = `<div class="center"><div class="round-k">Next round</div><div class="round-t">${esc(current?.round || '')}</div></div>`;
     } else if ((ph === 'question' || ph === 'reveal') && current) {
@@ -2907,14 +2993,14 @@ function Screen() {
       if (!showT) {
         main = head + `<div class="pptq"><div class="n">Question ${current.num}</div><div class="s">Look at the slide · answer on your phone</div>
           <div class="pptletters">${LET.map((L, i) => `<div class="bg${L}" style="${isRev && i !== reveal.correct ? 'opacity:.2' : ''}">${L}</div>`).join('')}</div>
-          ${isRev ? distHTML() : ''}</div>`;
+          ${isRev ? distHTML() + extrasHTML() : ''}</div>`;
       } else {
         const media = current.video ? `<video id="qm" src="${esc(current.video)}" playsinline></video>` : current.image ? `<img src="${esc(current.image)}" alt="">` : '';
         const audio = current.audio && !current.video ? `<audio id="qm" src="${esc(current.audio)}"></audio>` : '';
         main = head + `<h1 class="qtext">${esc(current.text)}</h1>
           <div class="qbody">${media ? `<div class="qmedia">${media}</div>` : ''}${audio}
           <div class="sopts">${LET.map((L, i) => `<div class="sopt bg${L} ${isRev ? (i === reveal.correct ? 'win' : 'dim') : ''}"><span class="L">${L}</span><span>${esc(current.options?.[i] || '')}</span>${isRev ? `<span class="n">${reveal.counts?.[i] || 0}</span>` : ''}</div>`).join('')}</div></div>
-          ${isRev && reveal.explain ? `<div class="explain">${esc(reveal.explain)}</div>` : ''}`;
+          ${isRev && reveal.explain ? `<div class="explain">${esc(reveal.explain)}</div>` : ''}${isRev ? extrasHTML() : ''}`;
       }
     } else if (ph === 'cancelled') {
       main = `<div class="center"><div class="cancelled">This question has been cancelled</div></div>`;
@@ -2925,17 +3011,32 @@ function Screen() {
       const cols = n <= 6 ? 1 : n <= 20 ? 2 : 3, rows = Math.ceil(n / cols);
       const fs = n <= 6 ? 2.6 : n <= 12 ? 2.3 : n <= 20 ? 1.8 : 1.4;
       main = `<h1 class="board-t">${meta.boardTop > 0 && r.length > n ? 'Top ' + n + ' teams' : 'Leaderboard'}</h1>
-        <div class="board" style="grid-template-rows:repeat(${rows},auto);font-size:${fs}vw;${cols === 1 ? 'max-width:62vw;margin:0 auto;width:100%' : ''}">${list.map((x, i) => `<div class="brow ${x.rank <= 3 ? 'top' + x.rank : ''}" style="animation-delay:${(n - i) * 0.05}s"><span class="r">${x.rank}</span><span class="nm"><i>${x.no}</i>${esc(x.name)}</span><span class="p">${x.pts}</span></div>`).join('')}</div>`;
+        <div class="board" style="grid-template-rows:repeat(${rows},auto);font-size:${fs}vw;${cols === 1 ? 'max-width:62vw;margin:0 auto;width:100%' : ''}">${list.map((x, i) => `<div class="brow ${x.rank <= 3 ? 'top' + x.rank : ''}" style="animation-delay:${(n - i) * 0.05}s"><span class="r">${x.rank}</span><span class="av2">${esc(x.avatar)}</span><span class="nm"><i>${x.no}</i>${esc(x.name)}</span>${moveHTML(x)}<span class="p">${x.pts}</span></div>`).join('')}</div>`;
     } else if (ph === 'final') {
       const r = ranking(teams, scores);
       const p = [r[1], r[0], r[2]];
-      main = `<h1 class="board-t" style="font-size:4.4vw">🏆 Final results</h1><div class="podium">${p.map((x, i) => x ? `<div class="pod p${[2, 1, 3][i]}"><div class="nm">${esc(x.name)}</div><div class="pts">${x.pts} points</div><div class="blk">${x.rank}</div></div>` : '').join('')}</div>
-        <div class="rest">${r.slice(3, 12).map(x => `<span>${ord(x.rank)} ${esc(x.name)} (${x.pts})</span>`).join('')}</div>`;
+      main = `<h1 class="board-t" style="font-size:4.4vw">🏆 Final results</h1><div class="podium">${p.map((x, i) => x ? `<div class="pod p${[2, 1, 3][i]}"><div class="pav">${esc(x.avatar)}</div><div class="nm">${esc(x.name)}</div><div class="pts">${x.pts} points</div><div class="blk">${x.rank}</div></div>` : '').join('')}</div>
+        <div class="rest">${r.slice(3, 12).map(x => `<span>${ord(x.rank)} ${esc(x.avatar)} ${esc(x.name)} (${x.pts})</span>`).join('')}</div>`;
     }
     app.innerHTML = `<div class="scr">${top()}<div class="scr-main">${main}</div>${unlocked ? '' : '<div class="overlay" id="unlock"><b>Click to start the projector screen</b><span>Goes full screen and allows sound and video</span></div>'}</div>`;
-    const u = $('#unlock'); if (u) u.onclick = () => { unlocked = true; document.documentElement.requestFullscreen?.().catch(() => { }); lastMedia = meta?.media?.n ?? null; lastKey = ''; render(); };
+    if (enteredFinal) setTimeout(() => confetti(260, 6000), 1900);
+    const u = $('#unlock'); if (u) u.onclick = () => { unlocked = true; Sound.unlock(); document.documentElement.requestFullscreen?.().catch(() => { }); lastMedia = meta?.media?.n ?? null; lastKey = ''; render(); };
     tick();
     if (ph === 'reveal') requestAnimationFrame(() => $$('.bar .f').forEach(f => f.style.height = f.dataset.h));
+  }
+  function moveHTML(x) {
+    const p = boardPrev[x.k];
+    if (!Object.keys(boardPrev).length) return '';
+    if (!p) return '<span class="mv new">NEW</span>';
+    const d = p - x.rank;
+    return d > 0 ? `<span class="mv up">▲${d}</span>` : d < 0 ? `<span class="mv dn">▼${-d}</span>` : '<span class="mv eq">–</span>';
+  }
+  function extrasHTML() {
+    const bits = [];
+    if (reveal.fastest) bits.push(`<span class="xchip">⚡ Fastest correct: <b>${esc(reveal.fastest.avatar)} ${esc(reveal.fastest.name)}</b> (${reveal.fastest.sec.toFixed(1)} s)</span>`);
+    if (reveal.hot) bits.push(`<span class="xchip">🔥 On fire: <b>${esc(reveal.hot.avatar)} ${esc(reveal.hot.name)}</b> – ${reveal.hot.n} in a row</span>`);
+    if (reveal.jokers) bits.push(`<span class="xchip">🃏 ${reveal.jokers} joker${reveal.jokers > 1 ? 's' : ''} played</span>`);
+    return bits.length ? `<div class="extras">${bits.join('')}</div>` : '';
   }
   function distHTML() {
     const max = Math.max(1, ...(reveal.counts || [0]));
@@ -2953,7 +3054,7 @@ function Host() {
   draft.settings = Object.assign({ maxTeams: 30, boardTop: 10, showQText: true }, draft.settings || {});
   let game = null; // {pin,key}
   let secret = null, meta = null, teams = {}, presence = {}, answers = {}, scores = {}, reveal = null;
-  let sel = 0, connected = true, unsubs = [], ansUnsub = null, botTimers = [];
+  let sel = 0, connected = true, unsubs = [], ansUnsub = null, botTimers = [], expanded = new Set();
 
   const saveDraft = () => localStorage.setItem(DRAFT, JSON.stringify(draft));
 
@@ -3000,6 +3101,7 @@ function Host() {
           <div style="width:130px"><label>Number of teams</label><input id="maxT" type="number" min="2" max="60" value="${s.maxTeams}"></div>
           <div style="width:170px"><label>Leaderboard shows top</label><select id="topN">${[3, 5, 10, 15, 20, 0].map(n => `<option value="${n}" ${s.boardTop == n ? 'selected' : ''}>${n ? 'Top ' + n : 'All teams'}</option>`).join('')}</select></div>
         </div>
+        <div class="row" style="margin-top:12px"><label class="switch"><input type="checkbox" id="jok" ${s.jokers !== false ? 'checked' : ''}> 🃏 Each team gets one 2× joker <span class="mut small">(doubles their points on one question they choose)</span></label></div>
         <div class="row" style="margin-top:12px"><label class="switch"><input type="checkbox" id="showQ" ${s.showQText ? 'checked' : ''}> Show questions on the big screen <span class="mut small">(untick if you present questions with PowerPoint — the screen then shows only “Question 5 · A B C D”)</span></label></div>
         <div class="row" style="margin-top:14px"><button id="create" class="ok" style="padding:14px 22px;font-size:17px">▶ Create game</button><span class="mut small">${draft.questions.length} questions · ${new Set(draft.questions.map(q => q.round)).size} rounds</span></div></div>
         <div class="card"><div class="row" style="margin-bottom:10px"><h2 class="grow" style="margin:0">Questions</h2><button id="addQ">+ Add question</button></div>
@@ -3010,6 +3112,7 @@ function Host() {
     $('#maxT').oninput = e => { s.maxTeams = Math.max(2, Math.min(60, parseInt(e.target.value, 10) || 30)); saveDraft(); };
     $('#topN').onchange = e => { s.boardTop = +e.target.value; saveDraft(); };
     $('#showQ').onchange = e => { s.showQText = e.target.checked; saveDraft(); };
+    $('#jok').onchange = e => { s.jokers = e.target.checked; saveDraft(); };
     $('#addQ').onclick = () => { const last = draft.questions[draft.questions.length - 1]; const q = blankQ(); if (last) q.round = last.round; draft.questions.push(q); saveDraft(); renderEditor(draft.questions.length - 1); };
     $('#create').onclick = createGame;
     $('#sample').onclick = () => { if (confirm('Replace the current questions with the 2 practice questions?')) { const st = draft.settings; draft = clone(SAMPLE_QUIZ); draft.settings = st; saveDraft(); renderSetup(); } };
@@ -3071,7 +3174,7 @@ function Host() {
     const key = randKey(24);
     const quiz = clone({ title: draft.title, questions: draft.questions });
     await DB.set(`secret/${key}`, { pin, quiz, results: {}, adjust: {}, attempts: {}, created: DB.now() });
-    await DB.set(`games/${pin}`, { meta: { title: draft.title || 'Quiz', created: DB.now(), reg: true, maxTeams: draft.settings.maxTeams, boardTop: draft.settings.boardTop, showQText: draft.settings.showQText, phase: 'lobby', idx: -1, qkey: '', voting: false, timer: null, showScores: false, nQ: quiz.questions.length } });
+    await DB.set(`games/${pin}`, { meta: { title: draft.title || 'Quiz', created: DB.now(), reg: true, maxTeams: draft.settings.maxTeams, boardTop: draft.settings.boardTop, showQText: draft.settings.showQText, phase: 'lobby', idx: -1, qkey: '', voting: false, timer: null, showScores: false, sound: true, jokers: draft.settings.jokers !== false, nQ: quiz.questions.length } });
     const g = { pin, key };
     localStorage.setItem(SAVED, JSON.stringify(g));
     openGame(g);
@@ -3119,7 +3222,8 @@ function Host() {
   async function openVoting() {
     let t = meta.timer || { total: 20000, remaining: 20000 };
     let rem = timerLeft(t); if (rem <= 0) { rem = t.total; }
-    await upMeta({ voting: true, voteClosed: false, timer: { total: t.total, remaining: rem, running: true, endsAt: DB.now() + rem } });
+    const first = meta.openedFor !== meta.qkey ? { openedAt: DB.now(), openedFor: meta.qkey } : {};
+    await upMeta(Object.assign({ voting: true, voteClosed: false, timer: { total: t.total, remaining: rem, running: true, endsAt: DB.now() + rem } }, first));
     runBots();
   }
   async function closeVoting() {
@@ -3149,17 +3253,30 @@ function Host() {
     await closeVoting();
     const q = Q(i);
     const ans = (await DB.get(`${P()}/answers/${meta.qkey}`)) || {};
-    const counts = [0, 0, 0, 0], awarded = {};
-    let answered = 0;
+    const counts = [0, 0, 0, 0], awarded = {}, pub = {}, jokers = [];
+    let answered = 0, fastest = null;
     for (const [k, a] of Object.entries(ans)) {
       if (!teams[k]) continue;
       answered++; counts[a.c] = (counts[a.c] || 0) + 1;
-      if (a.c === q.correct) { const p = (q.points || 0) * (q.double ? 2 : 1); awarded[k] = q.tiebreak ? { pts: 0, tb: p } : { pts: p, tb: 0 }; }
+      if (a.j) jokers.push(k);
+      if (a.c === q.correct) {
+        const p = (q.points || 0) * (q.double ? 2 : 1) * (a.j && !q.tiebreak ? 2 : 1);
+        awarded[k] = q.tiebreak ? { pts: 0, tb: p } : { pts: p, tb: 0 }; pub[k] = p;
+        if (!fastest || a.t < fastest.t) fastest = { k, t: a.t };
+      }
     }
-    secret.results['q' + i] = { awarded, answers: Object.fromEntries(Object.entries(ans).map(([k, a]) => [k, a.c])) };
+    secret.results['q' + i] = { awarded, answers: Object.fromEntries(Object.entries(ans).map(([k, a]) => [k, a.c])), jokers };
     await saveSecret('results/q' + i, secret.results['q' + i]);
-    await recompute();
-    await DB.set(P() + '/reveal', { correct: q.correct, explain: q.explain || '', counts, answered, teams: Object.keys(teams).length });
+    const sc = await recompute();
+    let hot = null;
+    for (const [k, v] of Object.entries(sc)) if (v.streak >= 3 && (!hot || v.streak > hot.n)) hot = { k, n: v.streak };
+    const tInfo = k => ({ no: tno(k), name: teams[k]?.name || '', avatar: teams[k]?.avatar || '🎯' });
+    const start = meta.openedFor === meta.qkey ? meta.openedAt : null;
+    await DB.set(P() + '/reveal', {
+      correct: q.correct, explain: q.explain || '', counts, answered, teams: Object.keys(teams).length, awarded: pub, jokers: jokers.length,
+      fastest: fastest && start ? Object.assign(tInfo(fastest.k), { sec: Math.max(0, (fastest.t - start) / 1000) }) : null,
+      hot: hot ? Object.assign(tInfo(hot.k), { n: hot.n }) : null
+    });
     await upMeta({ phase: 'reveal' });
     sel = Math.min(i + 1, secret.quiz.questions.length - 1);
     schedule(renderGame);
@@ -3168,26 +3285,35 @@ function Host() {
     const sc = {};
     for (const k of Object.keys(teams)) sc[k] = { pts: secret.adjust[k] || 0, tb: 0 };
     for (const r of Object.values(secret.results)) for (const [k, a] of Object.entries(r.awarded || {})) { if (!sc[k]) continue; sc[k].pts += a.pts || 0; sc[k].tb += a.tb || 0; }
+    // streak = correct answers in a row, in question order (tie-breakers ignored)
+    for (const k of Object.keys(sc)) sc[k].streak = 0;
+    secret.quiz.questions.forEach((q, i) => { const r = secret.results['q' + i]; if (!r || q.tiebreak) return; for (const k of Object.keys(sc)) sc[k].streak = r.awarded?.[k] ? sc[k].streak + 1 : 0; });
     await DB.set(P() + '/scores', sc);
+    return sc;
   }
   async function cancelQ() {
     const i = meta.idx; if (i < 0 || !confirm('Cancel question ' + (i + 1) + '? Any points from it are removed.')) return;
-    clearBots(); delete secret.results['q' + i];
+    clearBots(); await freeJokers(meta.qkey); delete secret.results['q' + i];
     await saveSecret('results/q' + i, null); await recompute();
     await DB.set(P() + '/reveal', null);
     await upMeta({ phase: 'cancelled', voting: false, timer: Object.assign({}, meta.timer, { running: false, remaining: 0 }) });
   }
   async function repeatQ() {
     const i = meta.idx; if (i < 0 || !confirm('Repeat question ' + (i + 1) + '? All answers to it are cleared and it starts again.')) return;
+    await freeJokers(meta.qkey);
     secret.attempts['q' + i] = (secret.attempts['q' + i] || 0) + 1;
     await saveSecret('attempts', secret.attempts);
     delete secret.results['q' + i]; await saveSecret('results/q' + i, null); await recompute();
     await showQuestion(i);
   }
+  async function freeJokers(qkey) { const upd = {}; for (const [k, t] of Object.entries(teams)) if (t.joker === qkey) upd['teams/' + k + '/joker'] = null; if (Object.keys(upd).length) await DB.update(P(), upd); }
   async function toggleBoard() {
     if (meta.voting) await closeVoting();
-    if (meta.phase === 'board') await upMeta({ phase: meta.prevPhase && meta.prevPhase !== 'board' ? meta.prevPhase : 'lobby' });
-    else await upMeta({ phase: 'board', prevPhase: meta.phase, voting: false });
+    if (meta.phase === 'board') return upMeta({ phase: meta.prevPhase && meta.prevPhase !== 'board' ? meta.prevPhase : 'lobby' });
+    const now = Object.fromEntries(ranking(teams, scores).map(x => [x.k, x.rank]));
+    await DB.set(P() + '/boardPrev', secret.lastBoard || null);
+    secret.lastBoard = now; await saveSecret('lastBoard', now);
+    await upMeta({ phase: 'board', prevPhase: meta.phase, voting: false });
   }
   async function endQuiz() { if (!confirm('End the quiz and show the final podium?')) return; if (meta.voting) await closeVoting(); clearBots(); await upMeta({ phase: 'final', voting: false }); }
   async function adjust(k, d) { secret.adjust[k] = (secret.adjust[k] || 0) + d; await saveSecret('adjust/' + k, secret.adjust[k]); await recompute(); }
@@ -3201,7 +3327,7 @@ function Host() {
   async function addBots() {
     const max = meta.maxTeams || 30;
     const upd = {}; let n = 0;
-    for (let no = 1; no <= max && n < 10; no++) { const k = tk(no); if (!teams[k]) { upd['teams/' + k] = { name: 'Test Team ' + no, code: '0000', joined: DB.now(), bot: true }; upd['presence/' + k] = DB.now() + 3.6e6; n++; } }
+    for (let no = 1; no <= max && n < 10; no++) { const k = tk(no); if (!teams[k]) { upd['teams/' + k] = { name: 'Test Team ' + no, code: '0000', joined: DB.now(), bot: true, avatar: AVATARS[rand(AVATARS.length)], members: ['Student A', 'Student B', 'Student C'] }; upd['presence/' + k] = DB.now() + 3.6e6; n++; } }
     if (!n) return toast('All team numbers are taken');
     await DB.update(P(), upd); toast(n + ' test teams added');
   }
@@ -3212,18 +3338,18 @@ function Host() {
     for (const [k, t] of Object.entries(teams)) {
       if (!t.bot) continue;
       const delay = 800 + Math.random() * Math.max(1000, left * 0.7);
-      botTimers.push(setTimeout(() => { const c = Math.random() < 0.6 ? q.correct : rand(4); DB.claim(`${P()}/answers/${qkey}/${k}`, { c, t: DB.now() }); }, delay));
+      botTimers.push(setTimeout(() => { const c = Math.random() < 0.6 ? q.correct : rand(4); const a = { c, t: DB.now() }; if (!t.joker && !q.tiebreak && meta.jokers !== false && Math.random() < 0.12) { a.j = true; DB.set(`${P()}/teams/${k}/joker`, qkey); } DB.claim(`${P()}/answers/${qkey}/${k}`, a); }, delay));
     }
   }
   async function playMedia(cmd) { const n = (meta.media?.n || 0) + 1; await upMeta({ media: { cmd, n } }); }
   function exportCSV() {
     const r = ranking(teams, scores); const qs = secret.quiz.questions;
-    const head = ['Rank', 'Team No', 'Team Name', 'Total', 'Tie-break', ...qs.map((q, i) => 'Q' + (i + 1) + ' answer'), ...qs.map((q, i) => 'Q' + (i + 1) + ' points'), 'Manual adjustment'];
+    const head = ['Rank', 'Team No', 'Team Name', 'Members', 'Total', 'Tie-break', ...qs.map((q, i) => 'Q' + (i + 1) + ' answer'), ...qs.map((q, i) => 'Q' + (i + 1) + ' points'), 'Manual adjustment'];
     const rows = r.map(x => {
       const res = qs.map((q, i) => secret.results['q' + i]); 
-      return [x.rank, x.no, x.name, x.pts, x.tb, ...res.map(v => v ? (v.answers?.[x.k] != null ? LET[v.answers[x.k]] : '-') : ''), ...res.map(v => v ? ((v.awarded?.[x.k]?.pts || 0) + (v.awarded?.[x.k]?.tb || 0)) : ''), secret.adjust[x.k] || 0];
+      return [x.rank, x.no, x.name, (teams[x.k]?.members || []).join(', '), x.pts, x.tb, ...res.map(v => v ? (v.answers?.[x.k] != null ? LET[v.answers[x.k]] : '-') : ''), ...res.map(v => v ? ((v.awarded?.[x.k]?.pts || 0) + (v.awarded?.[x.k]?.tb || 0)) : ''), secret.adjust[x.k] || 0];
     });
-    const key = ['', '', 'Correct answer', '', '', ...qs.map(q => LET[q.correct]), ...qs.map(() => ''), ''];
+    const key = ['', '', 'Correct answer', '', '', '', ...qs.map(q => LET[q.correct]), ...qs.map(() => ''), ''];
     const csv = [head, key, ...rows].map(row => row.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\r\n');
     download(`Quiz results ${game.pin}.csv`, '\ufeff' + csv, 'text/csv');
   }
@@ -3251,6 +3377,7 @@ function Host() {
         <button class="sec" id="lobby">QR / lobby</button>
         <label class="switch card" style="padding:6px 10px"><input type="checkbox" id="reg" ${meta.reg ? 'checked' : ''}> Registration open</label>
         <label class="switch card" style="padding:6px 10px"><input type="checkbox" id="ss" ${meta.showScores ? 'checked' : ''}> Scores on phones</label>
+        <label class="switch card" style="padding:6px 10px"><input type="checkbox" id="snd" ${meta.sound !== false ? 'checked' : ''}> 🔊 Sound</label>
         <button class="sec" id="csv">⬇ Export results</button><button class="danger" id="end">End quiz</button><button class="ghost" id="exit">Exit</button></div>
       <div class="hgrid">
         <div class="card qlist">${list}</div>
@@ -3283,9 +3410,9 @@ function Host() {
             <div class="sub-grid">${Object.keys(teams).sort((a, b) => tno(a) - tno(b)).map(k => `<div class="${live && answers[k] ? 'y' : ''}" title="${esc(teams[k].name)}">${tno(k)}</div>`).join('') || '<span class="mut small">No teams yet</span>'}</div></div>
         </div>
         <div class="card teamcol"><div class="row" style="margin-bottom:6px"><h3 class="grow" style="margin:0;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em">Teams (${nTeams}/${meta.maxTeams})</h3><button class="ghost small" id="bots" title="Adds 10 pretend teams that answer by themselves">+10 test teams</button></div>
-          <div class="tlist">${rank.map(x => `<div class="tteam"><span class="dot ${isOnline(presence, x.k) ? 'on' : ''}" title="${isOnline(presence, x.k) ? 'Connected' : 'Not connected'}"></span><span class="no">${x.no}</span><span class="nm" title="Rejoin code ${esc(teams[x.k].code)}">${esc(x.name)}</span><span class="mut small">${ord(x.rank)}</span><span class="sc">${x.pts}</span>
-            <button class="sec" data-adj="${x.k}" data-d="-1">−</button><button class="sec" data-adj="${x.k}" data-d="1">+</button><button class="sec" data-ren="${x.k}" title="Rename">✎</button><button class="danger" data-rm="${x.k}" title="Remove">✕</button></div>`).join('') || '<p class="mut small">Teams appear here as they register. Hover a name to see its rejoin code.</p>'}</div>
-          <div class="mut small" style="margin-top:8px">Bonus: hold Shift and press + / − to change by 5.</div></div>
+          <div class="tlist">${rank.map(x => `<div class="tteam"><span class="dot ${isOnline(presence, x.k) ? 'on' : ''}" title="${isOnline(presence, x.k) ? 'Connected' : 'Not connected'}"></span><span class="no">${x.no}</span><span class="nm click" data-exp="${x.k}" title="Click to see members">${esc(x.avatar)} ${esc(x.name)}</span>${teams[x.k].joker ? '<span title="Joker used">🃏</span>' : ''}<span class="sc">${x.pts}</span>
+            <button class="sec" data-adj="${x.k}" data-d="-1">−</button><button class="sec" data-adj="${x.k}" data-d="1">+</button><button class="sec" data-ren="${x.k}" title="Rename">✎</button><button class="danger" data-rm="${x.k}" title="Remove">✕</button></div>${expanded.has(x.k) ? `<div class="tmem"><b>Members:</b> ${esc((teams[x.k].members || []).join(', ') || '—')}<br><b>Rejoin code:</b> ${esc(teams[x.k].code)}</div>` : ''}`).join('') || '<p class="mut small">Teams appear here as they register. Hover a name to see its rejoin code.</p>'}</div>
+          <div class="mut small" style="margin-top:8px">Click a team name to see its members and rejoin code. 🃏 = joker used. Hold Shift with + / − to change by 5.</div></div>
       </div></div>`;
     $$('.qi').forEach(el => el.onclick = () => { sel = +el.dataset.q; renderGame(); });
     const on = (id, fn) => { const b = $('#' + id); if (b) b.onclick = fn; };
@@ -3297,6 +3424,8 @@ function Host() {
     on('play', () => playMedia('play')); on('stop', () => playMedia('stop')); on('bots', addBots);
     $('#reg').onchange = e => upMeta({ reg: e.target.checked });
     $('#ss').onchange = e => upMeta({ showScores: e.target.checked });
+    $('#snd').onchange = e => upMeta({ sound: e.target.checked });
+    $$('[data-exp]').forEach(el => el.onclick = () => { expanded.has(el.dataset.exp) ? expanded.delete(el.dataset.exp) : expanded.add(el.dataset.exp); renderGame(); });
     $$('[data-adj]').forEach(b => b.onclick = e => adjust(b.dataset.adj, (+b.dataset.d) * (e.shiftKey ? 5 : 1)));
     $$('[data-ren]').forEach(b => b.onclick = () => rename(b.dataset.ren));
     $$('[data-rm]').forEach(b => b.onclick = () => removeTeam(b.dataset.rm));
