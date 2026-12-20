@@ -243,6 +243,11 @@ label{font-size:13px;color:var(--mut);font-weight:600;display:block;margin:0 0 4
 .lock .L small{font-size:14px}
 .pprev{position:relative;height:260px;border-radius:10px;overflow:hidden;background:#E6E9F7;cursor:crosshair}
 .btnlink{display:inline-block;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);font-weight:600;text-decoration:none;font-size:14px}
+
+.pvbox{position:fixed;right:16px;bottom:16px;width:420px;z-index:40;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(27,31,59,.25);overflow:hidden}
+.pvbar{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;font-size:13px}
+.pvframe{position:relative;width:420px;height:236px;overflow:hidden;background:#EEF0FA}
+.pvframe iframe{position:absolute;left:0;top:0;width:1600px;height:900px;border:0;transform:scale(.2625);transform-origin:0 0;pointer-events:none}
 </style></head>
 <body><div id="app"></div>
 <script>/* QR code generator (MIT, Kazuhiko Arase) */
@@ -2570,6 +2575,7 @@ const LET = ['A', 'B', 'C', 'D'];
 const clone = v => v == null ? null : JSON.parse(JSON.stringify(v));
 const params = new URLSearchParams(location.search);
 const VIEW = params.get('view') || 'student';
+const PREVIEW = params.get('preview') === '1';
 const MODE = FIREBASE_CONFIG ? 'online' : 'demo';
 const idStore = MODE === 'demo' ? sessionStorage : localStorage;
 const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 - 20) % 10] || ['th', 'st', 'nd', 'rd'][n % 100] || 'th');
@@ -3028,6 +3034,7 @@ function Screen() {
   const picHost = document.createElement('div'); picHost.className = 'picbox'; const picView = PicView(picHost);
   const ytWrap = document.createElement('div'); ytWrap.className = 'ytwrap'; ytWrap.innerHTML = '<div id="ytplayer"></div>'; document.body.appendChild(ytWrap);
   let lastKey = '', prevS = null, lastSec = null;
+  if (PREVIEW) { unlocked = true; ytWrap.remove(); }
   if (!pin) { app.innerHTML = '<div class="center"><h2>Open this screen from the host panel.</h2></div>'; return; }
   (async () => {
     try { await DB.init(); } catch (e) { app.innerHTML = `<div class="center"><h2>No connection: ${esc(e.message)}</h2></div>`; return; }
@@ -3039,7 +3046,7 @@ function Screen() {
     DB.watch(g + '/scores', v => { scores = v || {}; schedule(render); });
     DB.watch(g + '/boardPrev', v => { boardPrev = v || {}; schedule(render); });
     DB.watch(g + '/pic', v => { pic = v; if (v?.src) { const im = new Image(); im.src = v.src; } schedule(render); });
-    loadYT();
+    if (!PREVIEW) { loadYT(); beat(); setInterval(beat, 4000); }
     setInterval(tick, 200);
   })();
   function watchAns() { ansUnsub && ansUnsub(); answers = {}; if (meta?.qkey) ansUnsub = DB.watch(`games/${pin}/answers/${meta.qkey}`, v => { answers = v || {}; schedule(render); }); }
@@ -3058,6 +3065,7 @@ function Screen() {
       }
     });
   }
+  function beat() { DB.set(`games/${pin}/screen`, { t: DB.now(), unlocked, yt: ytReady }); }
   function report(state, code) { DB.set(`games/${pin}/mediaStatus`, { n: lastMedia, state, code: code || 0 }); }
   function setPlaying(v) { ytPlaying = v; const eq = $('#eq'); if (eq) eq.classList.toggle('on', v); }
   function ytDo(m) {
@@ -3069,7 +3077,7 @@ function Screen() {
     ytTimer = setTimeout(() => { try { yt.pauseVideo(); } catch (e) { } setPlaying(false); ytWrap.classList.remove('show'); }, ((m.end || 0) - (m.start || 0)) * 1000 + 1500);
   }
   function handleMedia() {
-    if (!meta?.media || !unlocked) return;
+    if (!meta?.media || !unlocked || PREVIEW) return;
     if (lastMedia === meta.media.n) return; lastMedia = meta.media.n;
     if (['clip', 'chorus', 'ystop'].includes(meta.media.cmd)) return ytDo(meta.media);
     const el = $('#qm'); if (!el) return;
@@ -3083,7 +3091,7 @@ function Screen() {
     $('.v', el).textContent = s;
     const c = $('circle.fg', el); if (c) c.style.strokeDashoffset = (283 * (1 - left / total)).toFixed(1);
     el.classList.toggle('low', s <= 5 && meta.voting);
-    if (meta.voting && meta.timer.running && s !== lastSec && s > 0 && s <= 10 && unlocked && meta.sound !== false) (s <= 5 ? Sound.tickHi : Sound.tick)();
+    if (meta.voting && meta.timer.running && s !== lastSec && s > 0 && s <= 10 && unlocked && !PREVIEW && meta.sound !== false) (s <= 5 ? Sound.tickHi : Sound.tick)();
     lastSec = s;
   }
   function timerSVG() {
@@ -3096,7 +3104,7 @@ function Screen() {
     const nTeams = Object.keys(teams).length;
     const nAns = Object.keys(answers).filter(k => teams[k]).length;
     // keep media element alive between renders of the same question
-    if (unlocked && meta.sound !== false && prevS) {
+    if (unlocked && !PREVIEW && meta.sound !== false && prevS) {
       if (meta.voting && !prevS.voting) Sound.open();
       if (!meta.voting && prevS.voting && meta.voteClosed && timerLeft(meta.timer) <= 0) Sound.timeup();
       if (ph === 'reveal' && prevS.ph !== 'reveal') Sound.reveal();
@@ -3172,7 +3180,7 @@ function Screen() {
     const slot = $('#picSlot');
     if (slot && pic) { slot.prepend(picHost); picView.set(pic, ph === 'reveal' ? 3 : Math.min(2, meta.stage || 0)); }
     if (enteredFinal) setTimeout(() => confetti(260, 6000), 1900);
-    const u = $('#unlock'); if (u) u.onclick = () => { unlocked = true; Sound.unlock(); document.documentElement.requestFullscreen?.().catch(() => { }); lastMedia = meta?.media?.n ?? null; lastKey = ''; render(); };
+    const u = $('#unlock'); if (u) u.onclick = () => { unlocked = true; Sound.unlock(); beat(); document.documentElement.requestFullscreen?.().catch(() => { }); lastMedia = meta?.media?.n ?? null; lastKey = ''; render(); };
     tick();
     if (ph === 'reveal') requestAnimationFrame(() => $$('.bar .f').forEach(f => f.style.height = f.dataset.h));
   }
@@ -3206,7 +3214,7 @@ function Host() {
   draft.settings = Object.assign({ maxTeams: 30, boardTop: 10, showQText: true }, draft.settings || {});
   let game = null; // {pin,key}
   let secret = null, meta = null, teams = {}, presence = {}, answers = {}, scores = {}, reveal = null;
-  let sel = 0, connected = true, unsubs = [], ansUnsub = null, botTimers = [], expanded = new Set(), mediaStatus = null, editViews = {};
+  let screenSt = null, previewOn = false, sel = 0, connected = true, unsubs = [], ansUnsub = null, botTimers = [], expanded = new Set(), mediaStatus = null, editViews = {};
 
   const saveDraft = () => localStorage.setItem(DRAFT, JSON.stringify(draft));
 
@@ -3391,6 +3399,7 @@ function Host() {
     unsubs.push(DB.watch(P + '/scores', v => { scores = v || {}; schedule(renderGame); }));
     unsubs.push(DB.watch(P + '/reveal', v => { reveal = v; schedule(renderGame); }));
     unsubs.push(DB.watch(P + '/mediaStatus', v => { mediaStatus = v; schedule(renderGame); }));
+    unsubs.push(DB.watch(P + '/screen', v => { screenSt = v; schedule(renderGame); }));
     setInterval(hostTick, 250);
     setInterval(() => schedule(renderGame), 5000); // refresh "online" dots
   }
@@ -3431,7 +3440,18 @@ function Host() {
     }
   }
   async function nextClue() { if (meta.phase !== 'question' || (meta.stage || 0) >= 2) return; await upMeta({ stage: (meta.stage || 0) + 1 }); }
+  function screenState() { if (!screenSt || DB.now() - screenSt.t > 15000) return 'off'; return screenSt.unlocked ? 'ok' : 'click'; }
+  function togglePreview() {
+    previewOn = !previewOn; let box = document.getElementById('pvbox');
+    if (previewOn && !box) {
+      box = document.createElement('div'); box.id = 'pvbox'; box.className = 'pvbox';
+      box.innerHTML = `<div class="pvbar"><b>What the projector shows</b><button class="ghost" id="pvx">✕</button></div><div class="pvframe"><iframe src="${baseURL()}?view=screen&pin=${game.pin}&preview=1"></iframe></div>`;
+      document.body.appendChild(box); box.querySelector('#pvx').onclick = togglePreview;
+    } else if (!previewOn && box) box.remove();
+    renderGame();
+  }
   async function playYT(kind) {
+    if (screenState() !== 'ok') toast(screenState() === 'off' ? '⚠️ Open the projector screen first – the music plays there' : '⚠️ Click the projector screen once to allow sound');
     const q = Q(sel), vid = ytId(q.yt); if (!vid) return toast('No YouTube link for this question');
     const start = kind === 'clip' ? (+q.clipStart || 0) : (+q.chorusStart || 0), len = kind === 'clip' ? (+q.clipLen || 8) : (+q.chorusLen || 20);
     const n = (meta.media?.n || 0) + 1;
@@ -3596,7 +3616,8 @@ function Host() {
       ${connected ? '' : '<div class="banner bad">Connection lost — reconnecting… Everything is saved.</div>'}
       <div class="hbar"><span class="brand">EP Quiz Show</span><span class="mut small">PIN</span><span class="pinv">${esc(game.pin)}</span>
         <span class="pill">${esc(phaseName)}</span><span class="grow"></span>
-        <button id="scr">🖥 Open projector screen</button><button class="sec" id="phone">📱 Test phone</button>
+        ${(() => { const st = screenState(); return st === 'ok' ? '<span class="pill ok">🖥 Projector ready · sound on</span>' : st === 'click' ? '<span class="pill bad">🖥 Click the projector screen once!</span>' : '<span class="pill bad">🖥 Projector screen not open</span>'; })()}
+        <button id="scr">🖥 Open projector screen</button><button class="sec" id="pv">${previewOn ? 'Hide preview' : '👁 Preview projector'}</button><button class="sec" id="phone">📱 Test phone</button>
         <button class="sec" id="lobby">QR / lobby</button>
         <label class="switch card" style="padding:6px 10px"><input type="checkbox" id="reg" ${meta.reg ? 'checked' : ''}> Registration open</label>
         <label class="switch card" style="padding:6px 10px"><input type="checkbox" id="ss" ${meta.showScores ? 'checked' : ''}> Scores on phones</label>
@@ -3647,7 +3668,7 @@ function Host() {
       </div></div>`;
     $$('.qi').forEach(el => el.onclick = () => { sel = +el.dataset.q; renderGame(); });
     const on = (id, fn) => { const b = $('#' + id); if (b) b.onclick = fn; };
-    on('scr', openScreen); on('phone', openPhone); on('csv', exportCSV); on('end', endQuiz);
+    on('scr', openScreen); on('pv', togglePreview); on('phone', openPhone); on('csv', exportCSV); on('end', endQuiz);
     on('exit', () => { if (confirm('Leave the host panel? The game keeps running and you can resume it.')) location.reload(); });
     on('lobby', async () => { if (meta.voting) await closeVoting(); upMeta({ phase: 'lobby' }); });
     on('round', () => showRound(sel)); on('show', () => showQuestion(sel)); on('open', openVoting); on('close', closeVoting); on('rev', () => doReveal()); on('board', toggleBoard);
