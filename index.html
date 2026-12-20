@@ -3478,7 +3478,7 @@ function Host() {
   function hostTick() {
     if (!meta) return;
     if (meta.voting && meta.timer?.running && timerLeft(meta.timer) <= 0) closeVoting();
-    const el = $('#hTimer'); if (el) { el.textContent = meta.timer ? Math.ceil(timerLeft(meta.timer) / 1000) + 's' : '—'; }
+    const el = $('#hTimer'); if (el) { const t = meta.timer ? Math.ceil(timerLeft(meta.timer) / 1000) + 's' : '—'; if (el.textContent !== t) el.textContent = t; }
   }
 
   function qLabel(i) {
