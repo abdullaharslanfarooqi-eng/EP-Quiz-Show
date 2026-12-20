@@ -3123,7 +3123,7 @@ function Screen() {
   }
   function makePlayer() {
     yt = new YT.Player('ytplayer', {
-      width: '100%', height: '100%', playerVars: { controls: 0, rel: 0, modestbranding: 1, playsinline: 1, disablekb: 1, iv_load_policy: 3 },
+      width: '100%', height: '100%', playerVars: { controls: 0, rel: 0, modestbranding: 1, playsinline: 1, disablekb: 1, iv_load_policy: 3, origin: location.origin, widget_referrer: location.href },
       events: {
         onReady: () => { ytReady = true; if (ytQueue) { const q = ytQueue; ytQueue = null; ytDo(q); } },
         onError: e => { setPlaying(false); report('error', e.data); },
