@@ -2765,6 +2765,91 @@ const SAMPLE_QUIZ = {
  "title": "EP New Year Quiz Show",
  "questions": [
   {
+   "type": "tune",
+   "round": "Practice",
+   "text": "🎵 Practice: Name that tune!",
+   "options": [
+    "Soda Pop",
+    "Dynamite",
+    "APT.",
+    "Butter"
+   ],
+   "correct": 0,
+   "time": 20,
+   "points": 1,
+   "double": false,
+   "tiebreak": false,
+   "image": "",
+   "audio": "",
+   "video": "",
+   "explain": "“Soda Pop” – from KPop Demon Hunters.",
+   "yt": "https://www.youtube.com/watch?v=983bBbJx0Mk",
+   "clipStart": 0,
+   "clipLen": 8,
+   "chorusStart": 40,
+   "chorusLen": 20
+  },
+  {
+   "type": "picture",
+   "round": "Practice",
+   "text": "What is this?",
+   "options": [
+    "The Taj Mahal",
+    "A wedding cake",
+    "The White House",
+    "A mosque in Bangkok"
+   ],
+   "correct": 0,
+   "time": 20,
+   "points": 3,
+   "double": false,
+   "tiebreak": false,
+   "image": "",
+   "audio": "",
+   "video": "",
+   "explain": "The Taj Mahal in Agra, India.",
+   "pic": {
+    "src": "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1d/Taj_Mahal_%28Edited%29.jpeg/1920px-Taj_Mahal_%28Edited%29.jpeg",
+    "fx": 0.5,
+    "fy": 0.35,
+    "effect": "closeup",
+    "stages": [
+     {
+      "z": 10
+     },
+     {
+      "z": 4
+     },
+     {
+      "z": 1.8
+     }
+    ],
+    "credit": "Wikimedia Commons"
+   }
+  },
+  {
+   "type": "tf",
+   "round": "Practice",
+   "text": "Teacher Arslan",
+   "claim": "I can solve a Rubik’s cube in under 2 minutes.",
+   "options": [
+    "Truth",
+    "Lie",
+    "",
+    ""
+   ],
+   "correct": null,
+   "time": 15,
+   "points": 1,
+   "double": false,
+   "tiebreak": false,
+   "image": "",
+   "audio": "",
+   "video": "",
+   "explain": ""
+  },
+  {
+   "type": "mc",
    "round": "Practice",
    "text": "Practice question: What is 2 + 2?",
    "options": [
@@ -2775,32 +2860,13 @@ const SAMPLE_QUIZ = {
    ],
    "correct": 1,
    "time": 20,
-   "points": 10,
+   "points": 1,
    "double": false,
    "tiebreak": false,
    "image": "",
    "audio": "",
    "video": "",
    "explain": "A quick practice question."
-  },
-  {
-   "round": "Practice",
-   "text": "Practice question: Which colour is the sky on a clear day?",
-   "options": [
-    "Green",
-    "Red",
-    "Blue",
-    "Purple"
-   ],
-   "correct": 2,
-   "time": 20,
-   "points": 10,
-   "double": false,
-   "tiebreak": false,
-   "image": "",
-   "audio": "",
-   "video": "",
-   "explain": ""
   }
  ]
 };
@@ -3275,7 +3341,7 @@ function Host() {
     $('#jok').onchange = e => { s.jokers = e.target.checked; saveDraft(); };
     $('#addQ').onclick = () => { const last = draft.questions[draft.questions.length - 1]; const q = blankQ(); if (last) q.round = last.round; draft.questions.push(q); saveDraft(); renderEditor(draft.questions.length - 1); };
     $('#create').onclick = createGame;
-    $('#sample').onclick = () => { if (confirm('Replace the current questions with the 2 practice questions?')) { const st = draft.settings; draft = clone(SAMPLE_QUIZ); draft.settings = st; saveDraft(); renderSetup(); } };
+    $('#sample').onclick = () => { if (confirm('Replace the current questions with the 4 practice questions?')) { const st = draft.settings; draft = clone(SAMPLE_QUIZ); draft.settings = st; saveDraft(); renderSetup(); } };
     $('#exp').onclick = () => download((draft.title || 'quiz').replace(/[^\w\- ]+/g, '') + '.json', JSON.stringify(draft, null, 2), 'application/json');
     $('#imp').onclick = () => $('#impF').click();
     $('#impF').onchange = async e => { const f = e.target.files[0]; if (!f) return; try { const d = JSON.parse(await f.text()); if (!Array.isArray(d.questions)) throw 0; d.settings = Object.assign({ maxTeams: 30, boardTop: 10, showQText: true }, d.settings || {}); draft = d; saveDraft(); renderSetup(); toast('Quiz imported'); } catch (err) { alert('That file is not a quiz file.'); } };
