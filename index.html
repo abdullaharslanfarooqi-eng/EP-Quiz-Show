@@ -3280,7 +3280,7 @@ function Host() {
   draft.settings = Object.assign({ maxTeams: 30, boardTop: 10, showQText: true }, draft.settings || {});
   let game = null; // {pin,key}
   let secret = null, meta = null, teams = {}, presence = {}, answers = {}, scores = {}, reveal = null;
-  let screenSt = null, previewOn = false, sel = 0, connected = true, unsubs = [], ansUnsub = null, botTimers = [], expanded = new Set(), mediaStatus = null, editViews = {};
+  let lastHostHTML = '', screenSt = null, previewOn = false, sel = 0, connected = true, unsubs = [], ansUnsub = null, botTimers = [], expanded = new Set(), mediaStatus = null, editViews = {};
 
   const saveDraft = () => localStorage.setItem(DRAFT, JSON.stringify(draft));
 
@@ -3677,7 +3677,7 @@ function Host() {
     const list = qs.map((x, i) => { const rt = x.round !== lastRound ? `<div class="rt">${esc(x.round || '')}</div>` : ''; lastRound = x.round; const done = secret.results['q' + i]; return `${rt}<div class="qi ${i === sel ? 'sel' : ''}" data-q="${i}"><span class="n">${i + 1}</span><span>${esc(x.text || '(no text)')}</span><span class="st">${i === cur && ph === 'question' ? (meta.voting ? '🟢' : '▶') : done ? '✓' : ''}</span></div>`; }).join('');
     const tState = meta.timer ? (meta.timer.running ? 'running' : 'paused') : '';
     const phaseName = { lobby: 'Lobby (QR code)', round: 'Round intro', question: meta.voting ? 'Voting OPEN' : 'Question shown', reveal: 'Answer revealed', board: 'Leaderboard', final: 'Final podium', cancelled: 'Cancelled' }[ph] || ph;
-    app.innerHTML = `<div class="host">
+    const html = `<div class="host">
       ${MODE === 'demo' ? '<div class="banner">Demo mode: phones cannot connect. Use “Test phone” to open team tabs on this computer.</div>' : ''}
       ${connected ? '' : '<div class="banner bad">Connection lost — reconnecting… Everything is saved.</div>'}
       <div class="hbar"><span class="brand">EP Quiz Show</span><span class="mut small">PIN</span><span class="pinv">${esc(game.pin)}</span>
@@ -3732,6 +3732,8 @@ function Host() {
             <button class="sec" data-adj="${x.k}" data-d="-1">−</button><button class="sec" data-adj="${x.k}" data-d="1">+</button><button class="sec" data-ren="${x.k}" title="Rename">✎</button><button class="danger" data-rm="${x.k}" title="Remove">✕</button></div>${expanded.has(x.k) ? `<div class="tmem"><b>Members:</b> ${esc((teams[x.k].members || []).join(', ') || '—')}<br><b>Rejoin code:</b> ${esc(teams[x.k].code)}</div>` : ''}`).join('') || '<p class="mut small">Teams appear here as they register. Hover a name to see its rejoin code.</p>'}</div>
           <div class="mut small" style="margin-top:8px">Click a team name to see its members and rejoin code. 🃏 = joker used. Hold Shift with + / − to change by 5.</div></div>
       </div></div>`;
+    if (html === lastHostHTML) return; // nothing changed: keep the buttons under the mouse
+    lastHostHTML = html; app.innerHTML = html;
     $$('.qi').forEach(el => el.onclick = () => { sel = +el.dataset.q; renderGame(); });
     const on = (id, fn) => { const b = $('#' + id); if (b) b.onclick = fn; };
     on('scr', openScreen); on('pv', togglePreview); on('phone', openPhone); on('csv', exportCSV); on('end', endQuiz);
