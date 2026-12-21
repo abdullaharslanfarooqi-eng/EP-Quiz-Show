@@ -248,6 +248,13 @@ label{font-size:13px;color:var(--mut);font-weight:600;display:block;margin:0 0 4
 .pvbar{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;font-size:13px}
 .pvframe{position:relative;width:420px;height:236px;overflow:hidden;background:#EEF0FA}
 .pvframe iframe{position:absolute;left:0;top:0;width:1600px;height:900px;border:0;transform:scale(.2625);transform-origin:0 0;pointer-events:none}
+
+.sopts.one{grid-template-columns:1fr;gap:1vw}
+.sopts.one .sopt{font-size:2.2vw;padding:.7vw 1.4vw}
+.sopts.one .sopt .L{font-size:2.6vw;width:3.4vw;height:3.4vw;flex-basis:3.4vw}
+.qmedia.ansimg{flex:0 0 52%;position:relative;animation:pop .9s cubic-bezier(.2,1.4,.4,1) both}
+.qmedia.ansimg img{width:100%;height:100%;object-fit:contain;border-radius:1.4vw;box-shadow:none}
+.qmedia.ansimg .credit{position:absolute;right:1vw;bottom:.8vw}
 </style></head>
 <body><div id="app"></div>
 <script>/* QR code generator (MIT, Kazuhiko Arase) */
@@ -3223,8 +3230,9 @@ function Screen() {
       } else {
         const media = current.video ? `<video id="qm" src="${esc(current.video)}" playsinline></video>` : current.image ? `<img src="${esc(current.image)}" alt="">` : '';
         const audio = current.audio && !current.video ? `<audio id="qm" src="${esc(current.audio)}"></audio>` : '';
+        const rimg = isRev && reveal.image ? `<div class="qmedia ansimg"><img src="${esc(reveal.image)}" alt="">${reveal.imageCredit ? `<div class="credit">Photo: ${esc(reveal.imageCredit)}</div>` : ''}</div>` : '';
         main = head + `<h1 class="qtext">${esc(current.text)}</h1>
-          <div class="qbody">${media ? `<div class="qmedia">${media}</div>` : ''}${audio}${tiles('sopts')}</div>` + after;
+          <div class="qbody">${rimg || (media ? `<div class="qmedia">${media}</div>` : '')}${audio}${tiles(rimg ? 'sopts one' : 'sopts')}</div>` + after;
       }
     } else if (ph === 'cancelled') {
       main = `<div class="center"><div class="cancelled">This question has been cancelled</div></div>`;
@@ -3391,6 +3399,7 @@ function Host() {
         <div class="half"><label>Question type</label><select data-type>${TYPES.map(([v, l]) => `<option value="${v}" ${T === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
         ${fields}
         <div class="full"><label>Explanation shown after the reveal (optional)</label><input data-f="explain" value="${esc(q.explain)}"></div>
+        ${T !== 'picture' ? `<div class="half"><label>Picture shown with the answer (optional image URL)</label><input data-f="revealImage" value="${esc(q.revealImage || '')}" placeholder="https://…/picture.jpg"></div><div class="half"><label>Picture credit</label><input data-f="revealCredit" value="${esc(q.revealCredit || '')}"></div>` : ''}
         <div class="full row"><label class="switch"><input type="checkbox" data-b="double" ${q.double ? 'checked' : ''}> Double points</label><label class="switch"><input type="checkbox" data-b="tiebreak" ${q.tiebreak ? 'checked' : ''}> Tie-breaker (points only separate tied teams)</label></div>
       </div></details>`;
     }).join('') || '<p class="mut">No questions yet.</p>';
@@ -3597,7 +3606,7 @@ function Host() {
     const tInfo = k => ({ no: tno(k), name: teams[k]?.name || '', avatar: teams[k]?.avatar || '🎯' });
     const start = meta.openedFor === meta.qkey ? meta.openedAt : null;
     await DB.set(P() + '/reveal', {
-      correct: corr, explain: q.explain || '', counts, answered, teams: Object.keys(teams).length, awarded: pub, jokers: jokers.length,
+      correct: corr, explain: q.explain || '', image: q.revealImage || '', imageCredit: q.revealCredit || '', counts, answered, teams: Object.keys(teams).length, awarded: pub, jokers: jokers.length,
       fastest: fastest && start ? Object.assign(tInfo(fastest.k), { sec: Math.max(0, (fastest.t - start) / 1000) }) : null,
       hot: hot ? Object.assign(tInfo(hot.k), { n: hot.n }) : null
     });
