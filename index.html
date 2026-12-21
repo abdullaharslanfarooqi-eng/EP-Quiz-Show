@@ -255,6 +255,38 @@ label{font-size:13px;color:var(--mut);font-weight:600;display:block;margin:0 0 4
 .qmedia.ansimg{flex:0 0 52%;position:relative;animation:pop .9s cubic-bezier(.2,1.4,.4,1) both}
 .qmedia.ansimg img{width:100%;height:100%;object-fit:contain;border-radius:1.4vw;box-shadow:none}
 .qmedia.ansimg .credit{position:absolute;right:1vw;bottom:.8vw}
+
+/* speed hint, wager, wheel, mystery box */
+.speedhint{text-align:center;font-weight:800;color:var(--acc,#3B3FB6);margin:6px 0}
+.bets{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin:14px 0}
+.betb{padding:16px 6px;font-size:22px;font-weight:900;border-radius:14px;background:#EEF0FB;color:#1F2350;border:3px solid transparent;line-height:1.1}
+.betb small{font-size:13px;font-weight:700}
+.betb.on{border-color:#3B3FB6;background:#3B3FB6;color:#fff}
+.wager .wtxt{font-size:2.4vw;font-weight:700;margin-top:2vw;line-height:1.4}
+.okc{color:#16A34A}.badc{color:#DC2626}
+.wcount{font-size:2.2vw;margin-top:2vw;font-weight:700;color:#475569}.wcount b{font-size:3vw;color:#3B3FB6}
+.wheelwrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2vw;min-height:0}
+.wtitle{font-size:2.6vw;font-weight:800}
+.wheelbox{position:relative;height:min(62vh,40vw);aspect-ratio:1}
+.wheel{position:absolute;inset:0;border-radius:50%;box-shadow:0 1vw 3vw rgba(0,0,0,.25),inset 0 0 0 .6vw #fff}
+.wl{position:absolute;left:calc(50% - 7vw);top:0;width:14vw;height:50%;transform-origin:50% 100%;display:flex;justify-content:center;padding-top:2.2vw}
+.wl span{color:#fff;font-weight:900;font-size:1.7vw;text-shadow:0 .2vw .4vw rgba(0,0,0,.4);white-space:nowrap}
+.hub{position:absolute;left:50%;top:50%;width:7vw;height:7vw;margin:-3.5vw 0 0 -3.5vw;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:3.4vw;box-shadow:0 .4vw 1vw rgba(0,0,0,.25)}
+.pointer{position:absolute;left:50%;top:-2.6vw;transform:translateX(-50%);font-size:4vw;color:#1F2350;z-index:3;text-shadow:0 .3vw .6vw rgba(0,0,0,.3)}
+.wres{font-size:4vw;font-weight:900;color:#3B3FB6;opacity:0;transform:scale(.5);transition:all .5s cubic-bezier(.2,1.6,.4,1);text-align:center}
+.wres small{display:block;font-size:1.8vw;color:#475569}
+.wres.on{opacity:1;transform:none}
+.boxwrap{gap:2vw}
+.gift{position:relative;width:22vw;height:20vw;margin:2vw auto 0;animation:shake 1.2s ease-in-out infinite}
+.gift.open{animation:none}
+.gift .body{position:absolute;left:1vw;right:1vw;bottom:0;height:13vw;background:#DC2626;border-radius:.8vw}
+.gift .lid{position:absolute;left:0;right:0;top:4vw;height:4.2vw;background:#B91C1C;border-radius:.8vw;transition:transform 1s cubic-bezier(.3,1.4,.5,1)}
+.gift .ribbon{position:absolute;left:calc(50% - 1.6vw);width:3.2vw;top:4vw;bottom:0;background:#16A34A}
+.gift.open .lid{transform:translate(17vw,4vw) rotate(28deg)}
+.gift.open .ribbon{top:8.2vw}
+@keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-5deg)}40%{transform:rotate(5deg)}60%{transform:rotate(-3deg)}80%{transform:rotate(3deg)}}
+.boxres{font-size:3.6vw;font-weight:900;color:#1F2350;animation:pop .8s cubic-bezier(.2,1.6,.4,1) both;text-align:center;max-width:80vw}
+.boxres span{display:block;font-size:7vw}
 </style></head>
 <body><div id="app"></div>
 <script>/* QR code generator (MIT, Kazuhiko Arase) */
@@ -2693,6 +2725,12 @@ const Sound = (() => {
   };
 })();
 const PIC_PTS = [30, 20, 10];
+const WHEEL = [
+  { t: '+10', d: 10, c: '#3B82F6' }, { t: '+20', d: 20, c: '#16A34A' }, { t: 'Steal 20', steal: 20, c: '#DC2626' }, { t: '+30', d: 30, c: '#7C3AED' },
+  { t: 'Nothing 😅', d: 0, c: '#64748B' }, { t: '+20', d: 20, c: '#0891B2' }, { t: '+50 JACKPOT', d: 50, c: '#DB2777' }, { t: '+10', d: 10, c: '#EA580C' }];
+const BOX = [
+  { t: '+40 points for you!', icon: '💰' }, { t: '+25 points for you!', icon: '⭐' }, { t: 'Every OTHER team gets +10 😱', icon: '🎉' },
+  { t: 'Be kind: give 20 points to the last-place team', icon: '🤝' }, { t: 'Empty box… 0 points 😂', icon: '📦' }, { t: '+30 for you AND +30 for the last-place team', icon: '🎁' }];
 const qType = q => (q && q.type) || 'mc';
 const nOpts = q => qType(q) === 'tf' ? 2 : 4;
 const optCls = (q, i) => qType(q) === 'tf' ? (i === 0 ? 'bgC' : 'bgA') : 'bg' + LET[i];
@@ -2886,7 +2924,7 @@ function Student() {
   const app = $('#app');
   let pin = params.get('pin') || '';
   let meta = null, teams = {}, current = null, reveal = null, scores = {}, myAns = null, me = null;
-  let unsub = [], ansUnsub = null, picked = null, joinErr = '', busy = false, connected = true, rejoinMode = false, jokerOn = false, pickAv = AVATARS[rand(AVATARS.length)], confettiFor = '';
+  let unsub = [], ansUnsub = null, betUnsub = null, myBet = null, betPick = null, betKey = '', picked = null, joinErr = '', busy = false, connected = true, rejoinMode = false, jokerOn = false, pickAv = AVATARS[rand(AVATARS.length)], confettiFor = '';
 
   function idKey() { return 'epq_team_' + pin; }
   function loadMe() { try { return JSON.parse(idStore.getItem(idKey())); } catch (e) { return null; } }
@@ -2910,7 +2948,7 @@ function Student() {
     if (!m) return pinScreen('No game found with PIN ' + pin + '.');
     DB.onConnection(c => { connected = c; schedule(render); });
     const g = `games/${pin}`;
-    unsub.push(DB.watch(g + '/meta', v => { const oldKey = meta?.qkey; meta = v; if (v && v.qkey !== oldKey) { picked = null; jokerOn = false; watchAns(); } schedule(render); }));
+    unsub.push(DB.watch(g + '/meta', v => { const oldKey = meta?.qkey; meta = v; if (v && v.qkey !== oldKey) { picked = null; jokerOn = false; watchAns(); } if ((v?.betKey || '') !== betKey) watchBet(); schedule(render); }));
     unsub.push(DB.watch(g + '/teams', v => { teams = v || {}; verifyMe(); schedule(render); }));
     unsub.push(DB.watch(g + '/current', v => { current = v; schedule(render); }));
     unsub.push(DB.watch(g + '/reveal', v => { reveal = v; schedule(render); }));
@@ -2932,6 +2970,17 @@ function Student() {
     ansUnsub = DB.watch(`games/${pin}/answers/${meta.qkey}/${tk(me.no)}`, v => { myAns = v; schedule(render); });
   }
 
+  function watchBet() {
+    betUnsub && betUnsub(); betUnsub = null; myBet = null; betPick = null; betKey = meta?.betKey || '';
+    if (!me || !betKey) return;
+    betUnsub = DB.watch(`games/${pin}/bets/${betKey}/${tk(me.no)}`, v => { myBet = v; schedule(render); });
+  }
+  function myPts() { return Math.max(0, scores?.[tk(me.no)]?.pts || 0); }
+  async function placeBet() {
+    if (betPick == null || busy || !me || meta.phase !== 'wager') return;
+    busy = true; const ok = await DB.claim(`games/${pin}/bets/${betKey}/${tk(me.no)}`, Math.max(0, Math.min(myPts(), betPick))); busy = false;
+    if (!ok) toast('Your team already placed a bet');
+  }
   async function join() {
     if (busy) return;
     const name = $('#teamName').value.trim().replace(/\s+/g, ' ').slice(0, 24);
@@ -2952,22 +3001,23 @@ function Student() {
     busy = false;
     if (!no) { $('#join').textContent = 'Join'; return err('All team places are full. Please tell the teacher.'); }
     me = { no, code, name }; idStore.setItem(idKey(), JSON.stringify(me)); me.fresh = true;
-    heartbeat(); watchAns(); render();
+    heartbeat(); watchAns(); watchBet(); render();
   }
   async function rejoin() {
     const no = parseInt($('#rjNo').value, 10), code = $('#rjCode').value.trim();
     const t = no ? await DB.get(`games/${pin}/teams/${tk(no)}`) : null;
     if (!t || t.code !== code) { joinErr = 'That code does not match team ' + (no || '?') + '. Ask the teacher.'; return renderJoin(true); }
     me = { no, code, name: t.name }; idStore.setItem(idKey(), JSON.stringify(me));
-    joinErr = ''; rejoinMode = false; heartbeat(); watchAns(); render();
+    joinErr = ''; rejoinMode = false; heartbeat(); watchAns(); watchBet(); render();
   }
-  function canJoker() { return meta.jokers !== false && current && !current.tiebreak && me && !teams[tk(me.no)]?.joker; }
+  function canJoker() { return meta.jokers !== false && current && !current.tiebreak && !current.wager && me && !teams[tk(me.no)]?.joker; }
   async function submit() {
     if (picked == null || busy || !me) return;
     if (!meta.voting || (meta.timer && timerLeft(meta.timer) <= 0)) { toast('Voting is closed'); return; }
     busy = true;
     const useJ = jokerOn && canJoker();
     const ans = { c: picked, t: DB.now() }; if (useJ) ans.j = true;
+    if (meta.timer?.total) ans.l = Math.round(timerLeft(meta.timer));
     if (qType(current) === 'picture') ans.s = Math.min(2, meta.stage || 0);
     const ok = await DB.claim(`games/${pin}/answers/${meta.qkey}/${tk(me.no)}`, ans);
     if (ok && useJ) await DB.set(`games/${pin}/teams/${tk(me.no)}/joker`, meta.qkey);
@@ -3013,7 +3063,9 @@ function Student() {
     } else if (ph === 'question' && current) {
       const T = qType(current), st = Math.min(2, meta.stage || 0);
       const info = `<div class="qinfo"><span>${esc(current.round || '')} · ${esc(current.label || 'Q' + current.num)}</span>${meta.timer ? `<span class="qtimer">${Math.ceil(timerLeft(meta.timer) / 1000)}</span>` : ''}</div>`;
-      const extra = (current.double ? '<span class="pill bad">Double points</span>' : current.tiebreak ? '<span class="pill">Tie-breaker</span>' : '')
+      const speedOn = meta.speed !== false && T !== 'picture' && !current.tiebreak && !current.wager;
+      const extra = (current.double ? '<span class="pill bad">Double points</span>' : current.tiebreak ? '<span class="pill">Tie-breaker</span>' : current.wager ? `<div class="stagebar">💰 Your bet: <b>${myBet || 0} points</b></div>` : '')
+        + (speedOn && meta.voting && !myAns ? '<div class="speedhint">⚡ Faster answer = more points!</div>' : '')
         + (T === 'picture' && meta.voting && !myAns ? `<div class="stagebar">🔍 Clue ${st + 1} of 3 — answer now for <b>${PIC_PTS[st]} point${PIC_PTS[st] > 1 ? 's' : ''}</b>, or wait for a clearer clue</div>` : '');
       if (myAns) {
         body = `${info}<div class="lock ${optCls(current, myAns.c)}"><span class="L">${ansName(current, myAns.c)}</span><span>Answer locked${T === 'picture' ? `<br><small>at clue ${(myAns.s || 0) + 1} · worth ${PIC_PTS[myAns.s || 0]} pts if right</small>` : ''}${myAns.j ? '<br><small>🃏 2× joker played</small>' : ''}</span></div>
@@ -3031,16 +3083,31 @@ function Student() {
     } else if (ph === 'reveal' && reveal) {
       const mine = myAns?.c;
       const right = mine === reveal.correct;
-      const got = reveal.awarded?.[myK] || 0;
+      const got = reveal.awarded?.[myK] || 0, bet = current?.wager ? (reveal.bets?.[myK] || 0) : 0;
       const streak = scores?.[myK]?.streak || 0;
       body = `<div class="card status"><div class="icon">${mine == null ? '⏱' : right ? '🎉' : '❌'}</div>
         <h2>${mine == null ? 'No answer' : right ? 'Correct!' : 'Not this time'}</h2>
         ${right && got ? `<div class="gain">+${got} points${myAns?.j ? ' 🃏' : ''}</div>` : ''}
+        ${!right && bet ? `<div class="gain" style="color:var(--bad)">−${bet} points</div>` : ''}
         ${right && streak >= 2 ? `<p class="big">🔥 ${streak} in a row!</p>` : ''}
         ${reveal.fastest && reveal.fastest.no === me.no ? '<p class="big">⚡ Fastest correct team!</p>' : ''}
         <p class="big">${qType(current) === 'tf' ? `It was a <b>${ansName(current, reveal.correct)}</b>!` : `Correct answer: <b>${LET[reveal.correct]}</b>${optWord(current, reveal.correct) && (meta.showQText !== false || qType(current) !== 'mc') ? ' – ' + esc(optWord(current, reveal.correct)) : ''}`}</p>
         ${mine != null && !right ? `<p class="mut">You chose ${ansName(current, mine)}.${myAns?.j ? ' Your joker is used up.' : ''}</p>` : ''}</div>${myScoreBox()}`;
       if (right && confettiFor !== meta.qkey) { confettiFor = meta.qkey; setTimeout(() => confetti(90, 2600), 50); }
+    } else if (ph === 'wager') {
+      const max = myPts();
+      if (myBet != null) {
+        body = `<div class="card status"><div class="icon">💰</div><h2>Bet locked!</h2><p class="big">Your team bet <b>${myBet}</b> point${myBet === 1 ? '' : 's'}.</p><p class="mut">Right answer → +${myBet} · Wrong answer → −${myBet}</p><p class="mut small">Wait for the final question.</p></div>`;
+      } else {
+        const opts = [...new Set([0, Math.round(max / 4), Math.round(max / 2), Math.round(max * 3 / 4), max])];
+        body = `<div class="card status"><div class="icon">💰</div><h2>Final wager</h2>
+          <p class="mut">You have <b>${max}</b> points. How many will you bet on the last question?</p>
+          <p class="small mut">Right answer → win your bet. Wrong (or no answer) → lose it!</p>
+          <div class="bets">${opts.map(v => `<button class="betb ${betPick === v ? 'on' : ''}" data-bet="${v}">${v === max && max > 0 ? 'ALL IN<br><small>' + v + '</small>' : v === 0 ? 'Play safe<br><small>0</small>' : v}</button>`).join('')}</div>
+          <button class="confirm ok" id="betok" ${betPick == null ? 'disabled' : ''}>${betPick == null ? 'Choose your bet' : 'Lock in ' + betPick + ' points'}</button></div>`;
+      }
+    } else if (ph === 'wheel' || ph === 'box') {
+      body = `<div class="card status"><div class="icon">${ph === 'wheel' ? '🎡' : '🎁'}</div><h2>${ph === 'wheel' ? 'Spin the wheel!' : 'Mystery box!'}</h2><p class="mut">Look at the big screen…</p></div>${myScoreBox()}`;
     } else if (ph === 'cancelled') {
       body = `<div class="card status"><div class="icon">🚫</div><h2>Question cancelled</h2><p class="mut">No points for this one.</p></div>${myScoreBox()}`;
     } else if (ph === 'board') {
@@ -3056,6 +3123,8 @@ function Student() {
     $$('.opt').forEach(b => b.onclick = () => { picked = +b.dataset.i; render(); });
     const c = $('#confirm'); if (c) c.onclick = submit;
     const j = $('#jk'); if (j) j.onclick = () => { jokerOn = !jokerOn; render(); };
+    $$('.betb').forEach(b => b.onclick = () => { betPick = +b.dataset.bet; render(); });
+    const bo = $('#betok'); if (bo) bo.onclick = placeBet;
     if (me.fresh && ph !== 'lobby' && ph !== 'round') me.fresh = false;
   }
 
@@ -3102,17 +3171,17 @@ function Student() {
 function Screen() {
   const app = $('#app');
   const pin = params.get('pin');
-  let meta = null, teams = {}, current = null, reveal = null, scores = {}, answers = {}, ansUnsub = null, lastMedia = null, unlocked = false, boardPrev = {}, pic = null;
+  let meta = null, teams = {}, current = null, reveal = null, scores = {}, answers = {}, ansUnsub = null, lastMedia = null, unlocked = false, boardPrev = {}, pic = null, bets = {}, betUnsub = null, betKey = '';
   let yt = null, ytReady = false, ytQueue = null, ytPlaying = false, ytTimer = 0;
   const picHost = document.createElement('div'); picHost.className = 'picbox'; const picView = PicView(picHost);
   const ytWrap = document.createElement('div'); ytWrap.className = 'ytwrap'; ytWrap.innerHTML = '<div id="ytplayer"></div>'; document.body.appendChild(ytWrap);
-  let lastKey = '', prevS = null, lastSec = null;
+  let lastKey = '', prevS = null, lastSec = null, spunFor = null, boxFor = null, boxDrum = null;
   if (PREVIEW) { unlocked = true; ytWrap.remove(); }
   if (!pin) { app.innerHTML = '<div class="center"><h2>Open this screen from the host panel.</h2></div>'; return; }
   (async () => {
     try { await DB.init(); } catch (e) { app.innerHTML = `<div class="center"><h2>No connection: ${esc(e.message)}</h2></div>`; return; }
     const g = `games/${pin}`;
-    DB.watch(g + '/meta', v => { const ok = meta?.qkey; meta = v; if (v?.qkey !== ok) watchAns(); handleMedia(); schedule(render); });
+    DB.watch(g + '/meta', v => { const ok = meta?.qkey; meta = v; if (v?.qkey !== ok) watchAns(); if ((v?.betKey || '') !== betKey) { betKey = v?.betKey || ''; betUnsub && betUnsub(); bets = {}; if (betKey) betUnsub = DB.watch(`games/${pin}/bets/${betKey}`, b => { bets = b || {}; schedule(render); }); } handleMedia(); schedule(render); });
     DB.watch(g + '/teams', v => { teams = v || {}; schedule(render); });
     DB.watch(g + '/current', v => { current = v; schedule(render); });
     DB.watch(g + '/reveal', v => { reveal = v; schedule(render); });
@@ -3192,6 +3261,8 @@ function Screen() {
     const key = ph + '|' + meta.title + '|' + (ph === 'lobby' ? T + meta.reg
       : ph === 'question' || ph === 'reveal' ? [meta.qkey, meta.voting, meta.voteClosed, meta.showQText, meta.stage, !!meta.timer, pic?.src, JSON.stringify(reveal), JSON.stringify(current)].join('|')
       : ph === 'board' || ph === 'final' ? T + S + meta.boardTop + JSON.stringify(boardPrev)
+      : ph === 'wager' ? JSON.stringify(current) + Object.keys(bets).length + '/' + nTeams
+      : ph === 'wheel' || ph === 'box' ? JSON.stringify(meta.special)
       : JSON.stringify(current));
     if (key === lastKey) { const a = $('#ansN'); if (a) a.textContent = nAns; const b = $('#ansT'); if (b) b.textContent = nTeams; return; }
     lastKey = key;
@@ -3206,6 +3277,23 @@ function Screen() {
         <div class="join" style="margin-top:1.4vw">Game PIN</div><div class="pin">${esc(pin)}</div>
         <div class="count">${nTeams} team${nTeams === 1 ? '' : 's'} registered${meta.reg ? '' : ' · registration closed'}</div>
         <div class="chips">${list.map(([k, t]) => `<span class="chip">${esc(t.avatar || '🎯')} <i>${tno(k)}</i>${esc(t.name)}</span>`).join('')}</div></div></div>`;
+    } else if (ph === 'wager') {
+      const nb = Object.keys(bets).filter(k => teams[k]).length;
+      main = `<div class="center wager"><div class="round-k">${esc(current?.round || 'Final round')}</div><div class="round-t">💰 Final Wager</div>
+        <div class="wtxt">Bet some — or ALL — of your points on the last question.<br><b class="okc">Right → win your bet</b> · <b class="badc">Wrong → lose it!</b></div>
+        <div class="wcount"><b>${nb}</b> / ${nTeams} teams have placed their bet</div></div>`;
+    } else if (ph === 'wheel') {
+      const sp = meta.special || {}, n = WHEEL.length, seg = 360 / n;
+      const grad = WHEEL.map((w, i) => `${w.c} ${i * seg}deg ${(i + 1) * seg}deg`).join(',');
+      const labels = WHEEL.map((w, i) => `<div class="wl" style="transform:rotate(${i * seg + seg / 2}deg)"><span>${esc(w.t)}</span></div>`).join('');
+      main = `<div class="wheelwrap"><div class="wtitle">🎡 Spin the wheel for <b>${esc(sp.avatar || '')} ${esc(sp.name || '')}</b></div>
+        <div class="wheelbox"><div class="pointer">▼</div><div class="wheel" id="wheel" data-spin="${sp.n}" data-to="${sp.rot}" style="background:conic-gradient(${grad})">${labels}<div class="hub">🎡</div></div></div>
+        <div class="wres" id="wres">${esc(WHEEL[sp.seg]?.t || '')}${sp.victim ? `<small>from ${esc(sp.victim)}</small>` : ''}</div></div>`;
+    } else if (ph === 'box') {
+      const sp = meta.special || {}, b = BOX[sp.res];
+      main = `<div class="center boxwrap"><div class="wtitle">🎁 Mystery box for <b>${esc(sp.avatar || '')} ${esc(sp.name || '')}</b></div>
+        <div class="gift ${sp.opened ? 'open' : ''}"><div class="lid"></div><div class="body"></div><div class="ribbon"></div></div>
+        ${sp.opened && b ? `<div class="boxres"><span>${b.icon}</span>${esc(b.t)}</div>` : '<div class="wcount">What is inside…? 🤔</div>'}</div>`;
     } else if (ph === 'round') {
       main = `<div class="center"><div class="round-k">Next round</div><div class="round-t">${esc(current?.round || '')}</div></div>`;
     } else if ((ph === 'question' || ph === 'reveal') && current) {
@@ -3213,7 +3301,7 @@ function Screen() {
       const showT = meta.showQText !== false || T !== 'mc';
       const right = isRev ? `<div class="answered"><b>${reveal.answered}</b> / ${reveal.teams}<small>teams answered</small></div>`
         : `${T === 'picture' ? `<span class="vstate open">🔍 Clue ${st + 1} of 3 · ${PIC_PTS[st]} pts</span>` : `<span class="vstate ${meta.voting ? 'open' : ''}">${meta.voting ? 'Voting open' : (meta.voteClosed ? 'Voting closed' : 'Discuss')}</span>`}<div class="answered"><b id="ansN">${nAns}</b> / <span id="ansT">${nTeams}</span><small>teams answered</small></div>${meta.timer ? timerSVG() : ''}`;
-      const head = `<div class="qhead"><div><div class="qround">${esc(current.round || '')} · ${esc(current.label || 'Question ' + current.num)}${current.double ? ' · <span style="color:var(--bad)">Double points</span>' : ''}${current.tiebreak ? ' · Tie-breaker' : ''}</div></div><div class="row" style="gap:2vw">${right}</div></div>`;
+      const head = `<div class="qhead"><div><div class="qround">${esc(current.round || '')} · ${esc(current.label || 'Question ' + current.num)}${current.double ? ' · <span style="color:var(--bad)">Double points</span>' : ''}${current.tiebreak ? ' · Tie-breaker' : ''}${current.wager ? ' · <span style="color:var(--bad)">💰 Final wager</span>' : ''}</div></div><div class="row" style="gap:2vw">${right}</div></div>`;
       const tile = i => `<div class="sopt ${optCls(current, i)} ${isRev ? (i === reveal.correct ? 'win' : 'dim') : ''}"><span class="L">${LET[i]}</span><span>${esc(optWord(current, i))}</span>${isRev ? `<span class="n">${reveal.counts?.[i] || 0}</span>` : ''}</div>`;
       const tiles = cls => `<div class="${cls}">${LET.slice(0, nOpts(current)).map((L, i) => tile(i)).join('')}</div>`;
       const after = (isRev && reveal.explain ? `<div class="explain">${esc(reveal.explain)}</div>` : '') + (isRev ? extrasHTML() : '');
@@ -3254,6 +3342,18 @@ function Screen() {
     const slot = $('#picSlot');
     if (slot && pic) { slot.prepend(picHost); picView.set(pic, ph === 'reveal' ? 3 : Math.min(2, meta.stage || 0)); }
     if (enteredFinal) setTimeout(() => confetti(260, 6000), 1900);
+    const wh = $('#wheel');
+    if (wh) {
+      const n = +wh.dataset.spin, to = +wh.dataset.to;
+      if (spunFor !== n) {
+        spunFor = n; wh.style.transform = 'rotate(0deg)'; void wh.offsetWidth;
+        wh.style.transition = 'transform 5.2s cubic-bezier(.12,.6,.12,1)'; wh.style.transform = `rotate(${to}deg)`;
+        if (unlocked && !PREVIEW && meta.sound !== false) for (let k = 0; k < 26; k++) setTimeout(() => Sound.tick(), 5200 * (1 - Math.pow(1 - k / 26, 0.45)));
+        setTimeout(() => { $('#wres')?.classList.add('on'); if (unlocked && !PREVIEW && meta.sound !== false) Sound.fanfare(); confetti(120, 3000); }, 5400);
+      } else { wh.style.transition = 'none'; wh.style.transform = `rotate(${to}deg)`; $('#wres')?.classList.add('on'); }
+    }
+    if (ph === 'box' && meta.special?.opened && boxFor !== meta.special.n) { boxFor = meta.special.n; if (unlocked && !PREVIEW && meta.sound !== false) Sound.fanfare(); confetti(140, 3200); }
+    if (ph === 'box' && !meta.special?.opened && boxDrum !== meta.special?.n) { boxDrum = meta.special?.n; if (unlocked && !PREVIEW && meta.sound !== false) Sound.drum(); }
     const u = $('#unlock'); if (u) u.onclick = () => { unlocked = true; Sound.unlock(); beat(); document.documentElement.requestFullscreen?.().catch(() => { }); lastMedia = meta?.media?.n ?? null; lastKey = ''; render(); };
     tick();
     if (ph === 'reveal') requestAnimationFrame(() => $$('.bar .f').forEach(f => f.style.height = f.dataset.h));
@@ -3269,6 +3369,7 @@ function Screen() {
     const bits = [];
     if (reveal.fastest) bits.push(`<span class="xchip">⚡ Fastest correct: <b>${esc(reveal.fastest.avatar)} ${esc(reveal.fastest.name)}</b> (${reveal.fastest.sec.toFixed(1)} s)</span>`);
     if (reveal.hot) bits.push(`<span class="xchip">🔥 On fire: <b>${esc(reveal.hot.avatar)} ${esc(reveal.hot.name)}</b> – ${reveal.hot.n} in a row</span>`);
+    if (reveal.wagerWon != null) bits.push(`<span class="xchip">💰 ${reveal.wagerWon} team${reveal.wagerWon === 1 ? '' : 's'} won their bet · ${reveal.wagerLost} lost it</span>`);
     if (reveal.jokers) bits.push(`<span class="xchip">🃏 ${reveal.jokers} joker${reveal.jokers > 1 ? 's' : ''} played</span>`);
     return bits.length ? `<div class="extras">${bits.join('')}</div>` : '';
   }
@@ -3285,10 +3386,10 @@ function Host() {
   const app = $('#app');
   const SAVED = 'epq_host_game', DRAFT = 'epq_draft';
   let draft = (() => { try { return JSON.parse(localStorage.getItem(DRAFT)); } catch (e) { return null; } })() || clone(SAMPLE_QUIZ);
-  draft.settings = Object.assign({ maxTeams: 30, boardTop: 10, showQText: true }, draft.settings || {});
+  draft.settings = Object.assign({ maxTeams: 30, boardTop: 10, showQText: true, speed: true }, draft.settings || {});
   let game = null; // {pin,key}
   let secret = null, meta = null, teams = {}, presence = {}, answers = {}, scores = {}, reveal = null;
-  let waitStart = null, waitT = 0, lastHostHTML = '', screenSt = null, previewOn = false, sel = 0, connected = true, unsubs = [], ansUnsub = null, botTimers = [], expanded = new Set(), mediaStatus = null, editViews = {};
+  let bets = {}, betUnsub = null, betKeyW = '', waitStart = null, waitT = 0, lastHostHTML = '', screenSt = null, previewOn = false, sel = 0, connected = true, unsubs = [], ansUnsub = null, botTimers = [], expanded = new Set(), mediaStatus = null, editViews = {};
 
   const saveDraft = () => localStorage.setItem(DRAFT, JSON.stringify(draft));
 
@@ -3336,6 +3437,7 @@ function Host() {
           <div style="width:170px"><label>Leaderboard shows top</label><select id="topN">${[3, 5, 10, 15, 20, 0].map(n => `<option value="${n}" ${s.boardTop == n ? 'selected' : ''}>${n ? 'Top ' + n : 'All teams'}</option>`).join('')}</select></div>
         </div>
         <div class="row" style="margin-top:12px"><label class="switch"><input type="checkbox" id="jok" ${s.jokers !== false ? 'checked' : ''}> 🃏 Each team gets one 2× joker <span class="mut small">(doubles their points on one question they choose)</span></label></div>
+        <div class="row" style="margin-top:12px"><label class="switch"><input type="checkbox" id="spd" ${s.speed !== false ? 'checked' : ''}> ⚡ Speed points <span class="mut small">(faster correct answers earn more: full points straight away, half points at the last second; not for picture, wager or tie-breaker questions)</span></label></div>
         <div class="row" style="margin-top:12px"><label class="switch"><input type="checkbox" id="showQ" ${s.showQText ? 'checked' : ''}> Show questions on the big screen <span class="mut small">(untick if you present questions with PowerPoint — the screen then shows only “Question 5 · A B C D”)</span></label></div>
         <div class="row" style="margin-top:14px"><button id="create" class="ok" style="padding:14px 22px;font-size:17px">▶ Create game</button><span class="mut small">${draft.questions.length} questions · ${new Set(draft.questions.map(q => q.round)).size} rounds</span></div></div>
         <div class="card"><div class="row" style="margin-bottom:10px"><h2 class="grow" style="margin:0">Questions</h2><button id="addQ">+ Add question</button></div>
@@ -3347,6 +3449,7 @@ function Host() {
     $('#topN').onchange = e => { s.boardTop = +e.target.value; saveDraft(); };
     $('#showQ').onchange = e => { s.showQText = e.target.checked; saveDraft(); };
     $('#jok').onchange = e => { s.jokers = e.target.checked; saveDraft(); };
+    $('#spd').onchange = e => { s.speed = e.target.checked; saveDraft(); };
     $('#addQ').onclick = () => { const last = draft.questions[draft.questions.length - 1]; const q = blankQ(); if (last) q.round = last.round; draft.questions.push(q); saveDraft(); renderEditor(draft.questions.length - 1); };
     $('#create').onclick = createGame;
     $('#sample').onclick = () => { if (confirm('Replace the current questions with the 4 practice questions?')) { const st = draft.settings; draft = clone(SAMPLE_QUIZ); draft.settings = st; saveDraft(); renderSetup(); } };
@@ -3392,7 +3495,7 @@ function Host() {
       }
       return `<details class="qcard" data-i="${i}" ${i === openIdx ? 'open' : ''}>
       <summary><span class="qn">${i + 1}</span><span>${icon}</span><span class="pill">${esc(q.round || '—')}</span><span class="qs">${esc(q.text || '(new question)')}</span>
-        ${q.double ? '<span class="pill bad">×2</span>' : ''}${q.tiebreak ? '<span class="pill">Tie-break</span>' : ''}${q.bonus ? '<span class="pill">Bonus</span>' : ''}
+        ${q.double ? '<span class="pill bad">×2</span>' : ''}${q.tiebreak ? '<span class="pill">Tie-break</span>' : ''}${q.bonus ? '<span class="pill">Bonus</span>' : ''}${q.wager ? '<span class="pill bad">💰 Wager</span>' : ''}
         <span class="tools row" style="gap:4px"><button class="sec" data-a="up" title="Move up">↑</button><button class="sec" data-a="down" title="Move down">↓</button><button class="sec" data-a="dup" title="Duplicate">⧉</button><button class="danger" data-a="del" title="Delete">✕</button></span></summary>
       <div class="qb">
         <div class="half"><label>Round title</label><input data-f="round" value="${esc(q.round)}"></div>
@@ -3400,7 +3503,7 @@ function Host() {
         ${fields}
         <div class="full"><label>Explanation shown after the reveal (optional)</label><input data-f="explain" value="${esc(q.explain)}"></div>
         ${T !== 'picture' ? `<div class="half"><label>Picture shown with the answer (optional image URL)</label><input data-f="revealImage" value="${esc(q.revealImage || '')}" placeholder="https://…/picture.jpg"></div><div class="half"><label>Picture credit</label><input data-f="revealCredit" value="${esc(q.revealCredit || '')}"></div>` : ''}
-        <div class="full row"><label class="switch"><input type="checkbox" data-b="double" ${q.double ? 'checked' : ''}> Double points</label><label class="switch"><input type="checkbox" data-b="tiebreak" ${q.tiebreak ? 'checked' : ''}> Tie-breaker (points only separate tied teams)</label></div>
+        <div class="full row"><label class="switch"><input type="checkbox" data-b="double" ${q.double ? 'checked' : ''}> Double points</label><label class="switch"><input type="checkbox" data-b="tiebreak" ${q.tiebreak ? 'checked' : ''}> Tie-breaker (points only separate tied teams)</label>${T === 'mc' ? `<label class="switch"><input type="checkbox" data-b="wager" ${q.wager ? 'checked' : ''}> 💰 Final wager (teams bet their points first)</label>` : ''}</div>
       </div></details>`;
     }).join('') || '<p class="mut">No questions yet.</p>';
     const NUM = ['time', 'points', 'clipStart', 'clipLen', 'chorusStart', 'chorusLen'];
@@ -3454,7 +3557,7 @@ function Host() {
     const key = randKey(24);
     const quiz = clone({ title: draft.title, questions: draft.questions });
     await DB.set(`secret/${key}`, { pin, quiz, results: {}, adjust: {}, attempts: {}, created: DB.now() });
-    await DB.set(`games/${pin}`, { meta: { title: draft.title || 'Quiz', created: DB.now(), reg: true, maxTeams: draft.settings.maxTeams, boardTop: draft.settings.boardTop, showQText: draft.settings.showQText, phase: 'lobby', idx: -1, qkey: '', voting: false, timer: null, showScores: false, sound: true, jokers: draft.settings.jokers !== false, nQ: quiz.questions.length } });
+    await DB.set(`games/${pin}`, { meta: { title: draft.title || 'Quiz', created: DB.now(), reg: true, maxTeams: draft.settings.maxTeams, boardTop: draft.settings.boardTop, showQText: draft.settings.showQText, phase: 'lobby', idx: -1, qkey: '', voting: false, timer: null, showScores: false, sound: true, jokers: draft.settings.jokers !== false, speed: draft.settings.speed !== false, nQ: quiz.questions.length } });
     const g = { pin, key };
     localStorage.setItem(SAVED, JSON.stringify(g));
     openGame(g);
@@ -3468,7 +3571,7 @@ function Host() {
     secret.results = secret.results || {}; secret.adjust = secret.adjust || {}; secret.attempts = secret.attempts || {};
     const P = `games/${g.pin}`;
     unsubs.forEach(u => u()); unsubs = [];
-    unsubs.push(DB.watch(P + '/meta', v => { const ok = meta?.qkey; meta = v; if (v && v.qkey !== ok) watchAns(); if (v && v.idx >= 0 && ok === undefined) sel = v.idx; schedule(renderGame); }));
+    unsubs.push(DB.watch(P + '/meta', v => { const ok = meta?.qkey; meta = v; if (v && v.qkey !== ok) watchAns(); if ((v?.betKey || '') !== betKeyW) { betKeyW = v?.betKey || ''; betUnsub && betUnsub(); bets = {}; if (betKeyW) betUnsub = DB.watch(`games/${g.pin}/bets/${betKeyW}`, b => { bets = b || {}; schedule(renderGame); }); } if (v && v.idx >= 0 && ok === undefined) sel = v.idx; schedule(renderGame); }));
     unsubs.push(DB.watch(P + '/teams', v => { teams = v || {}; schedule(renderGame); }));
     unsubs.push(DB.watch(P + '/presence', v => { presence = v || {}; schedule(renderGame); }));
     unsubs.push(DB.watch(P + '/scores', v => { scores = v || {}; schedule(renderGame); }));
@@ -3493,12 +3596,13 @@ function Host() {
   function qLabel(i) {
     const qs = secret.quiz.questions, q = qs[i], T = qType(q);
     let k = 0; for (let j = 0; j <= i; j++) { const x = qs[j]; if (x.round !== q.round) continue; if (T === 'tune' ? (qType(x) === 'tune' && !x.bonus) : qType(x) === T) k++; }
+    if (q.wager) return 'The Big Bet';
     if (T === 'tune') return q.bonus ? `Song ${Math.max(1, k)} · Bonus question` : `Song ${k}`;
     return (T === 'picture' ? 'Picture ' : T === 'tf' ? 'Teacher ' : 'Question ') + k;
   }
   function publicQ(i) {
     const q = Q(i), T = qType(q);
-    const o = { num: i + 1, total: secret.quiz.questions.length, type: T, label: qLabel(i), round: q.round || '', text: q.text || '', options: (q.options || []).map(o => String(o || '')), points: q.points, double: !!q.double, tiebreak: !!q.tiebreak, bonus: !!q.bonus };
+    const o = { num: i + 1, total: secret.quiz.questions.length, type: T, label: qLabel(i), round: q.round || '', text: q.text || '', options: (q.options || []).map(o => String(o || '')), points: q.points, double: !!q.double, tiebreak: !!q.tiebreak, bonus: !!q.bonus, wager: !!q.wager };
     if (T === 'tf') o.claim = q.claim || '';
     if (T === 'mc') { o.image = q.image || ''; o.audio = q.audio || ''; o.video = q.video || ''; }
     return o;
@@ -3507,6 +3611,7 @@ function Host() {
     clearBots();
     const q = Q(i), T = qType(q); const att = secret.attempts['q' + i] || 0; const ms = (q.time || 20) * 1000, qkey = `q${i}_${att}`;
     await DB.update(P(), { current: publicQ(i), reveal: null, pic: T === 'picture' ? (q.pic || null) : null, mediaStatus: null });
+    if (!(q.wager && meta.betKey === qkey)) await upMeta({ betKey: q.wager ? qkey : '' });
     if (T === 'picture') {
       await upMeta({ phase: 'question', idx: i, qkey, voting: true, voteClosed: false, timer: null, stage: 0, media: { cmd: 'ystop', n: (meta.media?.n || 0) + 1 }, openedAt: DB.now(), openedFor: qkey });
       meta.qkey = qkey; meta.idx = i; meta.voting = true; meta.stage = 0; runBots();
@@ -3528,6 +3633,54 @@ function Host() {
     const t = meta.timer; if (!t || t.running || meta.phase !== 'question') return;
     const rem = timerLeft(t) || t.total;
     await upMeta({ timer: Object.assign({}, t, { running: true, remaining: rem, endsAt: DB.now() + rem }), voting: true, voteClosed: false });
+  }
+  async function openBetting(i) {
+    const att = secret.attempts['q' + i] || 0, qkey = `q${i}_${att}`;
+    if (meta.voting) await closeVoting();
+    clearBots();
+    await DB.update(P(), { current: Object.assign(publicQ(i), { text: '', options: [] }), reveal: null, pic: null });
+    await upMeta({ phase: 'wager', idx: i, qkey: '', betKey: qkey, voting: false, timer: null, media: { cmd: 'ystop', n: (meta.media?.n || 0) + 1 } });
+    if (botTimers.length === 0) Object.keys(teams).filter(k => teams[k].bot).forEach(k => botTimers.push(setTimeout(() => DB.claim(`${P()}/bets/${qkey}/${k}`, Math.round(Math.max(0, scores[k]?.pts || 0) * [0, .25, .5, 1][rand(4)])), 600 + rand(4000))));
+  }
+  async function spinWheel() {
+    const r = ranking(teams, scores); if (!r.length) return toast('No teams yet');
+    const def = r[r.length - 1].no;
+    const ans = prompt(`Spin the wheel for which team number?\n(Suggested: team ${def}, ${r[r.length - 1].name} – in last place)`, def); if (ans == null) return;
+    const k = tk(parseInt(ans, 10)); if (!teams[k]) return toast('No team with that number');
+    if (meta.voting) await closeVoting(); clearBots();
+    const n = WHEEL.length, seg = 360 / n, idx = rand(n), w = WHEEL[idx];
+    const rot = 360 * 6 + (360 - (idx * seg + seg / 2)) + (Math.random() - .5) * seg * .6;
+    let victim = null;
+    if (w.steal) { const v = r.find(x => x.k !== k); victim = v ? v.k : null; }
+    await upMeta({ phase: 'wheel', voting: false, special: { kind: 'wheel', n: DB.now(), k, seg: idx, rot, name: teams[k].name, avatar: teams[k].avatar || '🎯', victim: victim ? teams[victim].name : '' } });
+    setTimeout(async () => {
+      if (w.steal && victim) { const take = Math.min(w.steal, Math.max(0, scores[victim]?.pts || 0)); await adjust(victim, -take); await adjust(k, take); }
+      else if (w.d) await adjust(k, w.d);
+      toast(`🎡 ${teams[k]?.name}: ${w.t}`);
+    }, 5600);
+  }
+  async function mysteryBox() {
+    const r = ranking(teams, scores); if (!r.length) return toast('No teams yet');
+    const def = r[0].no;
+    const ans = prompt(`Mystery box for which team number?\n(Suggested: team ${def}, ${r[0].name} – the leader)`, def); if (ans == null) return;
+    const k = tk(parseInt(ans, 10)); if (!teams[k]) return toast('No team with that number');
+    if (meta.voting) await closeVoting(); clearBots();
+    await upMeta({ phase: 'box', voting: false, special: { kind: 'box', n: DB.now(), k, res: rand(BOX.length), opened: false, name: teams[k].name, avatar: teams[k].avatar || '🎯' } });
+  }
+  async function openBox() {
+    const sp = meta.special; if (!sp || sp.opened) return;
+    await upMeta({ special: Object.assign({}, sp, { opened: true }) });
+    const r = ranking(teams, scores), last = r[r.length - 1]?.k, k = sp.k;
+    setTimeout(async () => {
+      switch (sp.res) {
+        case 0: await adjust(k, 40); break;
+        case 1: await adjust(k, 25); break;
+        case 2: for (const o of Object.keys(teams)) if (o !== k) { secret.adjust[o] = (secret.adjust[o] || 0) + 10; await saveSecret('adjust/' + o, secret.adjust[o]); } await recompute(); break;
+        case 3: { const give = Math.min(20, Math.max(0, scores[k]?.pts || 0)); if (last && last !== k) { await adjust(k, -give); await adjust(last, give); } break; }
+        case 5: await adjust(k, 30); if (last && last !== k) await adjust(last, 30); break;
+      }
+      toast('🎁 ' + BOX[sp.res].t);
+    }, 1200);
   }
   async function nextClue() { if (meta.phase !== 'question' || (meta.stage || 0) >= 2) return; await upMeta({ stage: (meta.stage || 0) + 1 }); }
   function screenState() { if (!screenSt || DB.now() - screenSt.t > 15000) return 'off'; return screenSt.unlocked ? 'ok' : 'click'; }
@@ -3587,15 +3740,30 @@ function Host() {
     const ans = (await DB.get(`${P()}/answers/${meta.qkey}`)) || {};
     const counts = [0, 0, 0, 0], awarded = {}, pub = {}, jokers = [];
     let answered = 0, fastest = null;
+    const total = meta.timer?.total || 0, useSpeed = meta.speed !== false && T !== 'picture' && !q.tiebreak && !q.wager;
     for (const [k, a] of Object.entries(ans)) {
       if (!teams[k]) continue;
       answered++; counts[a.c] = (counts[a.c] || 0) + 1;
       if (a.j) jokers.push(k);
       if (a.c === corr) {
-        const base = T === 'picture' ? PIC_PTS[Math.min(2, a.s || 0)] : (q.points || 0);
+        let base = T === 'picture' ? PIC_PTS[Math.min(2, a.s || 0)] : (q.points || 0);
+        if (useSpeed && a.l != null && total) base = Math.max(1, Math.round(base * (0.5 + 0.5 * Math.min(1, Math.max(0, a.l / total)))));
         const p = base * (q.double ? 2 : 1) * (a.j && !q.tiebreak ? 2 : 1);
         awarded[k] = q.tiebreak ? { pts: 0, tb: p } : { pts: p, tb: 0 }; pub[k] = p;
         if (!fastest || a.t < fastest.t) fastest = { k, t: a.t };
+      }
+    }
+    let wagerWon = null, wagerLost = null, betPub = null;
+    if (q.wager) {
+      const bs = (await DB.get(`${P()}/bets/${meta.betKey}`)) || {}; wagerWon = 0; wagerLost = 0; betPub = {};
+      for (const k of Object.keys(awarded)) delete awarded[k];
+      for (const k of Object.keys(pub)) delete pub[k];
+      for (const [k, b0] of Object.entries(bs)) {
+        if (!teams[k]) continue;
+        const before = (scores[k]?.pts || 0) - (secret.results['q' + i]?.awarded?.[k]?.pts || 0);
+        const b = Math.max(0, Math.min(+b0 || 0, before)); if (!b) continue;
+        betPub[k] = b;
+        if (ans[k] && ans[k].c === corr) { awarded[k] = { pts: b, tb: 0 }; pub[k] = b; wagerWon++; } else { awarded[k] = { pts: -b, tb: 0 }; wagerLost++; }
       }
     }
     secret.results['q' + i] = { awarded, correct: corr, answers: Object.fromEntries(Object.entries(ans).map(([k, a]) => [k, a.c])), jokers };
@@ -3608,7 +3776,8 @@ function Host() {
     await DB.set(P() + '/reveal', {
       correct: corr, explain: q.explain || '', image: q.revealImage || '', imageCredit: q.revealCredit || '', counts, answered, teams: Object.keys(teams).length, awarded: pub, jokers: jokers.length,
       fastest: fastest && start ? Object.assign(tInfo(fastest.k), { sec: Math.max(0, (fastest.t - start) / 1000) }) : null,
-      hot: hot ? Object.assign(tInfo(hot.k), { n: hot.n }) : null
+      hot: hot ? Object.assign(tInfo(hot.k), { n: hot.n }) : null,
+      wagerWon, wagerLost, bets: betPub
     });
     await upMeta({ phase: 'reveal', stage: 3 });
     clearTimeout(waitT); waitStart = null;
@@ -3622,7 +3791,7 @@ function Host() {
     for (const r of Object.values(secret.results)) for (const [k, a] of Object.entries(r.awarded || {})) { if (!sc[k]) continue; sc[k].pts += a.pts || 0; sc[k].tb += a.tb || 0; }
     // streak = correct answers in a row, in question order (tie-breakers ignored)
     for (const k of Object.keys(sc)) sc[k].streak = 0;
-    secret.quiz.questions.forEach((q, i) => { const r = secret.results['q' + i]; if (!r || q.tiebreak) return; for (const k of Object.keys(sc)) sc[k].streak = r.awarded?.[k] ? sc[k].streak + 1 : 0; });
+    secret.quiz.questions.forEach((q, i) => { const r = secret.results['q' + i]; if (!r || q.tiebreak) return; for (const k of Object.keys(sc)) sc[k].streak = (r.awarded?.[k]?.pts || 0) > 0 ? sc[k].streak + 1 : 0; });
     await DB.set(P() + '/scores', sc);
     return sc;
   }
@@ -3673,7 +3842,7 @@ function Host() {
     for (const [k, t] of Object.entries(teams)) {
       if (!t.bot) continue;
       const delay = 800 + Math.random() * Math.max(1000, left * 0.7);
-      botTimers.push(setTimeout(() => { const c = (q.correct != null && Math.random() < 0.6) ? q.correct : rand(n); const a = { c, t: DB.now() }; if (!t.joker && !q.tiebreak && meta.jokers !== false && Math.random() < 0.12) { a.j = true; DB.set(`${P()}/teams/${k}/joker`, qkey); } if (T === 'picture') a.s = Math.min(2, meta.stage || 0); DB.claim(`${P()}/answers/${qkey}/${k}`, a); }, delay));
+      botTimers.push(setTimeout(() => { const c = (q.correct != null && Math.random() < 0.6) ? q.correct : rand(n); const a = { c, t: DB.now() }; if (meta.timer?.total) a.l = Math.round(timerLeft(meta.timer)); if (!t.joker && !q.tiebreak && meta.jokers !== false && Math.random() < 0.12) { a.j = true; DB.set(`${P()}/teams/${k}/joker`, qkey); } if (T === 'picture') a.s = Math.min(2, meta.stage || 0); DB.claim(`${P()}/answers/${qkey}/${k}`, a); }, delay));
     }
   }
   async function playMedia(cmd) { const n = (meta.media?.n || 0) + 1; await upMeta({ media: { cmd, n } }); }
@@ -3702,7 +3871,7 @@ function Host() {
     let lastRound = null;
     const list = qs.map((x, i) => { const rt = x.round !== lastRound ? `<div class="rt">${esc(x.round || '')}</div>` : ''; lastRound = x.round; const done = secret.results['q' + i]; return `${rt}<div class="qi ${i === sel ? 'sel' : ''}" data-q="${i}"><span class="n">${i + 1}</span><span>${esc(x.text || '(no text)')}</span><span class="st">${i === cur && ph === 'question' ? (meta.voting ? '🟢' : '▶') : done ? '✓' : ''}</span></div>`; }).join('');
     const tState = meta.timer ? (meta.timer.running ? 'running' : 'paused') : '';
-    const phaseName = { lobby: 'Lobby (QR code)', round: 'Round intro', question: meta.voting ? 'Voting OPEN' : 'Question shown', reveal: 'Answer revealed', board: 'Leaderboard', final: 'Final podium', cancelled: 'Cancelled' }[ph] || ph;
+    const phaseName = { lobby: 'Lobby (QR code)', round: 'Round intro', question: meta.voting ? 'Voting OPEN' : 'Question shown', reveal: 'Answer revealed', board: 'Leaderboard', final: 'Final podium', cancelled: 'Cancelled', wager: 'Betting open 💰', wheel: 'Wheel spin 🎡', box: 'Mystery box 🎁' }[ph] || ph;
     const html = `<div class="host">
       ${MODE === 'demo' ? '<div class="banner">Demo mode: phones cannot connect. Use “Test phone” to open team tabs on this computer.</div>' : ''}
       ${connected ? '' : '<div class="banner bad">Connection lost — reconnecting… Everything is saved.</div>'}
@@ -3711,6 +3880,8 @@ function Host() {
         ${(() => { const st = screenState(); return st === 'ok' ? '<span class="pill ok">🖥 Projector ready · sound on</span>' : st === 'click' ? '<span class="pill bad">🖥 Click the projector screen once!</span>' : '<span class="pill bad">🖥 Projector screen not open</span>'; })()}
         <button id="scr">🖥 Open projector screen</button><button class="sec" id="pv">${previewOn ? 'Hide preview' : '👁 Preview projector'}</button><button class="sec" id="phone">📱 Test phone</button>
         <button class="sec" id="lobby">QR / lobby</button>
+        <button class="sec" id="wheelB" title="Spin the prize wheel for one team (between rounds)">🎡 Spin wheel</button>
+        ${ph === 'box' && !meta.special?.opened ? '<button class="ok" id="boxOpen">🎁 Open the box!</button>' : '<button class="sec" id="boxB" title="Mystery box for one team (e.g. the leader at half-time)">🎁 Mystery box</button>'}
         <label class="switch card" style="padding:6px 10px"><input type="checkbox" id="reg" ${meta.reg ? 'checked' : ''}> Registration open</label>
         <label class="switch card" style="padding:6px 10px"><input type="checkbox" id="ss" ${meta.showScores ? 'checked' : ''}> Scores on phones</label>
         <label class="switch card" style="padding:6px 10px"><input type="checkbox" id="snd" ${meta.sound !== false ? 'checked' : ''}> 🔊 Sound</label>
@@ -3732,7 +3903,8 @@ function Host() {
               <button id="show" ${isLive ? 'class="sec"' : ''}>① Show clue 1 (voting opens)</button>
               <button class="ok" id="clue" ${!(isLive && (meta.stage || 0) < 2) ? 'disabled' : ''}>② Next clue ▶${isLive && (meta.stage || 0) < 2 ? ` (${PIC_PTS[(meta.stage || 0) + 1]} pt${PIC_PTS[(meta.stage || 0) + 1] > 1 ? 's' : ''})` : ''}</button>
               <button id="rev" ${!isLive ? 'disabled' : ''}>③ Full picture + answer</button>` : `
-              <button id="show" ${isLive ? 'class="sec"' : ''}>① Show question ${T === 'tune' && !q.bonus && ytId(q.yt) ? '+ play clip' : '(timer starts)'}</button>
+              ${q.wager ? `<button class="warn" id="betB">💰 Open betting${ph === 'wager' && cur === sel ? ` (${Object.keys(bets).filter(k => teams[k]).length}/${nTeams} bets)` : ''}</button>` : ''}
+              <button id="show" ${isLive ? 'class="sec"' : ''}>${q.wager ? '②' : '①'} Show question ${T === 'tune' && !q.bonus && ytId(q.yt) ? '+ play clip' : '(timer starts)'}</button>
               <button class="ok" id="open" ${!isLive || meta.voting ? 'disabled' : ''}>Reopen voting</button>
               <button class="warn" id="close" ${!(live && meta.voting) ? 'disabled' : ''}>Close voting</button>
               ${T === 'tf' && q.correct == null ? `<button class="ok" id="revT" ${!isLive ? 'disabled' : ''}>③ Reveal: TRUTH</button><button class="warn" id="revL" ${!isLive ? 'disabled' : ''}>③ Reveal: LIE</button>` : `<button id="rev" ${!isLive ? 'disabled' : ''}>③ Reveal answer</button>`}`}
@@ -3770,7 +3942,7 @@ function Host() {
     on('round', () => showRound(sel)); on('show', () => showQuestion(sel)); on('open', openVoting); on('close', closeVoting); on('rev', () => doReveal()); on('board', toggleBoard);
     on('pause', pauseResume); on('ext', () => extend(10)); on('rst', resetTimer); on('cancel', cancelQ); on('repeat', repeatQ);
     on('play', () => playMedia('play')); on('stop', () => playMedia('stop')); on('bots', addBots);
-    on('clue', nextClue); on('revT', () => doReveal(0)); on('revL', () => doReveal(1));
+    on('clue', nextClue); on('betB', () => openBetting(sel)); on('wheelB', spinWheel); on('boxB', mysteryBox); on('boxOpen', openBox); on('revT', () => doReveal(0)); on('revL', () => doReveal(1));
     on('clip', () => playYT('clip')); on('chorus', () => playYT('chorus')); on('ystop', () => playYT('ystop'));
     $('#reg').onchange = e => upMeta({ reg: e.target.checked });
     $('#ss').onchange = e => upMeta({ showScores: e.target.checked });
