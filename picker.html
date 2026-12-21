@@ -1,6 +1,0 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font:11px sans-serif;margin:4px}h3{margin:6px 0 2px;font-size:13px}.g{display:flex;flex-wrap:wrap;gap:4px}.g div{width:150px}.g img{width:150px;height:110px;object-fit:cover;display:block}</style></head><body><div id="o"></div><script>
-const qs=new URLSearchParams(location.search).get('q').split('|');
-(async()=>{for(const q of qs){const u='https://commons.wikimedia.org/w/api.php?origin=*&action=query&format=json&formatversion=2&generator=search&gsrnamespace=6&gsrlimit=12&gsrsearch='+encodeURIComponent(q+' filetype:bitmap')+'&prop=imageinfo&iiprop=url|size|extmetadata&iiextmetadatafilter=LicenseShortName|Artist&iiurlwidth=300';
-const j=await (await fetch(u)).json();const ps=(j.query?.pages||[]).sort((a,b)=>a.index-b.index);
-document.getElementById('o').insertAdjacentHTML('beforeend',`<h3>${q}</h3><div class="g">${ps.map((p,i)=>{const ii=p.imageinfo[0];return `<div><img src="${ii.thumburl}"><b>${i}</b> ${ii.width}x${ii.height} ${(ii.extmetadata?.LicenseShortName?.value||'')}<br>${p.title.slice(5,60)}</div>`}).join('')}</div>`);}})();
-</script></body></html>

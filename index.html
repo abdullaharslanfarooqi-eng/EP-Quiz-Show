@@ -2685,7 +2685,7 @@ const Sound = (() => {
     fanfare: safe(() => { [[523, 0], [523, .16], [523, .32], [659, .48], [784, .8], [659, 1.12], [784, 1.28], [1047, 1.6]].forEach(([f, t], i, A) => tone(f, i === A.length - 1 ? 1.2 : .26, 'triangle', .2, t)); noise(1.6, .18, 1.6, 3000); })
   };
 })();
-const PIC_PTS = [3, 2, 1];
+const PIC_PTS = [30, 20, 10];
 const qType = q => (q && q.type) || 'mc';
 const nOpts = q => qType(q) === 'tf' ? 2 : 4;
 const optCls = (q, i) => qType(q) === 'tf' ? (i === 0 ? 'bgC' : 'bgA') : 'bg' + LET[i];
@@ -2776,7 +2776,7 @@ const SAMPLE_QUIZ = {
    ],
    "correct": 0,
    "time": 20,
-   "points": 1,
+   "points": 10,
    "double": false,
    "tiebreak": false,
    "image": "",
@@ -2801,7 +2801,7 @@ const SAMPLE_QUIZ = {
    ],
    "correct": 0,
    "time": 20,
-   "points": 3,
+   "points": 30,
    "double": false,
    "tiebreak": false,
    "image": "",
@@ -2840,7 +2840,7 @@ const SAMPLE_QUIZ = {
    ],
    "correct": null,
    "time": 15,
-   "points": 1,
+   "points": 10,
    "double": false,
    "tiebreak": false,
    "image": "",
@@ -2860,7 +2860,7 @@ const SAMPLE_QUIZ = {
    ],
    "correct": 1,
    "time": 20,
-   "points": 1,
+   "points": 10,
    "double": false,
    "tiebreak": false,
    "image": "",
@@ -3352,7 +3352,7 @@ function Host() {
 
   function renderEditor(openIdx = -1) {
     const box = $('#qed');
-    const TYPES = [['mc', 'Multiple choice'], ['tf', 'Truth or Lie'], ['picture', 'Picture reveal (3-2-1 points)'], ['tune', 'Name that tune (YouTube)']];
+    const TYPES = [['mc', 'Multiple choice'], ['tf', 'Truth or Lie'], ['picture', 'Picture reveal (30-20-10 points)'], ['tune', 'Name that tune (YouTube)']];
     const optRows = (q, i) => LET.map((L, j) => `<div class="half optin"><span class="L bg${L}">${L}</span><input data-o="${j}" value="${esc(q.options[j] || '')}" placeholder="Answer ${L}"><label class="switch" title="Correct answer"><input type="radio" name="cor${i}" data-c="${j}" ${q.correct === j ? 'checked' : ''}>✓</label></div>`).join('');
     box.innerHTML = draft.questions.map((q, i) => {
       const T = qType(q), pic = q.pic || {};
@@ -3502,7 +3502,9 @@ function Host() {
       await upMeta({ phase: 'question', idx: i, qkey, voting: true, voteClosed: false, timer: null, stage: 0, media: null, openedAt: DB.now(), openedFor: qkey });
       meta.qkey = qkey; meta.idx = i; meta.voting = true; meta.stage = 0; runBots();
     } else {
-      await upMeta({ phase: 'question', idx: i, qkey, voting: false, voteClosed: false, timer: { total: ms, remaining: ms, running: false, endsAt: 0 }, stage: 0, media: null });
+      // timer starts straight away; the host can pause it
+      await upMeta({ phase: 'question', idx: i, qkey, voting: true, voteClosed: false, timer: { total: ms, remaining: ms, running: true, endsAt: DB.now() + ms }, stage: 0, media: null, openedAt: DB.now(), openedFor: qkey });
+      meta.qkey = qkey; meta.idx = i; meta.voting = true; runBots();
     }
   }
   async function nextClue() { if (meta.phase !== 'question' || (meta.stage || 0) >= 2) return; await upMeta({ stage: (meta.stage || 0) + 1 }); }
@@ -3693,7 +3695,7 @@ function Host() {
         <div class="card qlist">${list}</div>
         <div style="display:flex;flex-direction:column;gap:14px">
           <div class="card ctl">
-            <div class="row"><h3 class="grow">${esc(qLabel(sel))} · ${['', 'Multiple choice', 'Truth or Lie', 'Picture reveal', 'Name that tune'][['', 'mc', 'tf', 'picture', 'tune'].indexOf(T)]}${q.double ? ' · ×2' : ''}${q.tiebreak ? ' · tie-breaker' : ''}</h3><span class="mut small">${T === 'picture' ? '3 / 2 / 1 pts · no timer' : `${q.time}s · ${q.points} pts`}</span></div>
+            <div class="row"><h3 class="grow">${esc(qLabel(sel))} · ${['', 'Multiple choice', 'Truth or Lie', 'Picture reveal', 'Name that tune'][['', 'mc', 'tf', 'picture', 'tune'].indexOf(T)]}${q.double ? ' · ×2' : ''}${q.tiebreak ? ' · tie-breaker' : ''}</h3><span class="mut small">${T === 'picture' ? '30 / 20 / 10 pts · no timer' : `${q.time}s · ${q.points} pts`}</span></div>
             <div class="prevq">${esc(q.text)}${T === 'tf' && q.claim ? `<div class="mut" style="font-size:16px;font-weight:600;margin-top:4px">“${esc(q.claim)}”</div>` : ''}</div>
             ${T === 'picture' && q.pic?.src ? `<div class="row" style="gap:12px;margin-bottom:10px"><img src="${esc(q.pic.src)}" style="height:90px;border-radius:8px"><span class="mut small">${isLive ? `Showing clue <b>${Math.min(3, (meta.stage || 0) + 1)}</b> of 3` : 'The big screen starts with clue 1 (the hardest).'}</span></div>` : ''}
             <div class="popts">${LET.slice(0, nOpts(q)).map((L, i) => `<div class="popt ${q.correct === i ? 'cor' : ''}"><span class="L ${optCls(q, i)}">${L}</span><span>${esc(optWord(q, i))}</span>${live ? `<span class="cnt">${counts[i]}</span>` : ''}</div>`).join('')}</div>
@@ -3706,8 +3708,8 @@ function Host() {
               <button id="show" ${isLive ? 'class="sec"' : ''}>① Show clue 1 (voting opens)</button>
               <button class="ok" id="clue" ${!(isLive && (meta.stage || 0) < 2) ? 'disabled' : ''}>② Next clue ▶${isLive && (meta.stage || 0) < 2 ? ` (${PIC_PTS[(meta.stage || 0) + 1]} pt${PIC_PTS[(meta.stage || 0) + 1] > 1 ? 's' : ''})` : ''}</button>
               <button id="rev" ${!isLive ? 'disabled' : ''}>③ Full picture + answer</button>` : `
-              <button id="show" ${isLive ? 'class="sec"' : ''}>① Show question</button>
-              <button class="ok" id="open" ${!isLive || meta.voting ? 'disabled' : ''}>② Open voting</button>
+              <button id="show" ${isLive ? 'class="sec"' : ''}>① Show question (timer starts)</button>
+              <button class="ok" id="open" ${!isLive || meta.voting ? 'disabled' : ''}>Reopen voting</button>
               <button class="warn" id="close" ${!(live && meta.voting) ? 'disabled' : ''}>Close voting</button>
               ${T === 'tf' && q.correct == null ? `<button class="ok" id="revT" ${!isLive ? 'disabled' : ''}>③ Reveal: TRUTH</button><button class="warn" id="revL" ${!isLive ? 'disabled' : ''}>③ Reveal: LIE</button>` : `<button id="rev" ${!isLive ? 'disabled' : ''}>③ Reveal answer</button>`}`}
               <button class="sec" id="board">${ph === 'board' ? 'Hide leaderboard' : '📊 Leaderboard'}</button>
@@ -3730,10 +3732,12 @@ function Host() {
         <div class="card teamcol"><div class="row" style="margin-bottom:6px"><h3 class="grow" style="margin:0;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em">Teams (${nTeams}/${meta.maxTeams})</h3><button class="ghost small" id="bots" title="Adds 10 pretend teams that answer by themselves">+10 test teams</button></div>
           <div class="tlist">${rank.map(x => `<div class="tteam"><span class="dot ${isOnline(presence, x.k) ? 'on' : ''}" title="${isOnline(presence, x.k) ? 'Connected' : 'Not connected'}"></span><span class="no">${x.no}</span><span class="nm click" data-exp="${x.k}" title="Click to see members">${esc(x.avatar)} ${esc(x.name)}</span>${teams[x.k].joker ? '<span title="Joker used">🃏</span>' : ''}<span class="sc">${x.pts}</span>
             <button class="sec" data-adj="${x.k}" data-d="-1">−</button><button class="sec" data-adj="${x.k}" data-d="1">+</button><button class="sec" data-ren="${x.k}" title="Rename">✎</button><button class="danger" data-rm="${x.k}" title="Remove">✕</button></div>${expanded.has(x.k) ? `<div class="tmem"><b>Members:</b> ${esc((teams[x.k].members || []).join(', ') || '—')}<br><b>Rejoin code:</b> ${esc(teams[x.k].code)}</div>` : ''}`).join('') || '<p class="mut small">Teams appear here as they register. Hover a name to see its rejoin code.</p>'}</div>
-          <div class="mut small" style="margin-top:8px">Click a team name to see its members and rejoin code. 🃏 = joker used. Hold Shift with + / − to change by 5.</div></div>
+          <div class="mut small" style="margin-top:8px">Click a team name to see its members and rejoin code. 🃏 = joker used. + / − change by 5 points (hold Shift for 1).</div></div>
       </div></div>`;
     if (html === lastHostHTML) return; // nothing changed: keep the buttons under the mouse
+    const keep = ['.qlist', '.tlist'].map(c => $(c)?.scrollTop || 0), wy = window.scrollY;
     lastHostHTML = html; app.innerHTML = html;
+    ['.qlist', '.tlist'].forEach((c, i) => { const el = $(c); if (el) el.scrollTop = keep[i]; }); window.scrollTo(0, wy);
     $$('.qi').forEach(el => el.onclick = () => { sel = +el.dataset.q; renderGame(); });
     const on = (id, fn) => { const b = $('#' + id); if (b) b.onclick = fn; };
     on('scr', openScreen); on('pv', togglePreview); on('phone', openPhone); on('csv', exportCSV); on('end', endQuiz);
@@ -3748,7 +3752,7 @@ function Host() {
     $('#ss').onchange = e => upMeta({ showScores: e.target.checked });
     $('#snd').onchange = e => upMeta({ sound: e.target.checked });
     $$('[data-exp]').forEach(el => el.onclick = () => { expanded.has(el.dataset.exp) ? expanded.delete(el.dataset.exp) : expanded.add(el.dataset.exp); renderGame(); });
-    $$('[data-adj]').forEach(b => b.onclick = e => adjust(b.dataset.adj, (+b.dataset.d) * (e.shiftKey ? 5 : 1)));
+    $$('[data-adj]').forEach(b => b.onclick = e => adjust(b.dataset.adj, (+b.dataset.d) * (e.shiftKey ? 1 : 5)));
     $$('[data-ren]').forEach(b => b.onclick = () => rename(b.dataset.ren));
     $$('[data-rm]').forEach(b => b.onclick = () => removeTeam(b.dataset.rm));
   }
