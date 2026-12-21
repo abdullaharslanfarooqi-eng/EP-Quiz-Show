@@ -3280,7 +3280,7 @@ function Host() {
   draft.settings = Object.assign({ maxTeams: 30, boardTop: 10, showQText: true }, draft.settings || {});
   let game = null; // {pin,key}
   let secret = null, meta = null, teams = {}, presence = {}, answers = {}, scores = {}, reveal = null;
-  let lastHostHTML = '', screenSt = null, previewOn = false, sel = 0, connected = true, unsubs = [], ansUnsub = null, botTimers = [], expanded = new Set(), mediaStatus = null, editViews = {};
+  let waitStart = null, waitT = 0, lastHostHTML = '', screenSt = null, previewOn = false, sel = 0, connected = true, unsubs = [], ansUnsub = null, botTimers = [], expanded = new Set(), mediaStatus = null, editViews = {};
 
   const saveDraft = () => localStorage.setItem(DRAFT, JSON.stringify(draft));
 
@@ -3464,7 +3464,7 @@ function Host() {
     unsubs.push(DB.watch(P + '/presence', v => { presence = v || {}; schedule(renderGame); }));
     unsubs.push(DB.watch(P + '/scores', v => { scores = v || {}; schedule(renderGame); }));
     unsubs.push(DB.watch(P + '/reveal', v => { reveal = v; schedule(renderGame); }));
-    unsubs.push(DB.watch(P + '/mediaStatus', v => { mediaStatus = v; schedule(renderGame); }));
+    unsubs.push(DB.watch(P + '/mediaStatus', v => { mediaStatus = v; if (waitStart && v && v.n === waitStart.n && (v.state === 'playing' || v.state === 'error') && meta?.qkey === waitStart.qkey) { waitStart = null; clearTimeout(waitT); startTimer(); } schedule(renderGame); }));
     unsubs.push(DB.watch(P + '/screen', v => { screenSt = v; schedule(renderGame); }));
     setInterval(hostTick, 250);
     setInterval(() => schedule(renderGame), 5000); // refresh "online" dots
@@ -3502,10 +3502,22 @@ function Host() {
       await upMeta({ phase: 'question', idx: i, qkey, voting: true, voteClosed: false, timer: null, stage: 0, media: null, openedAt: DB.now(), openedFor: qkey });
       meta.qkey = qkey; meta.idx = i; meta.voting = true; meta.stage = 0; runBots();
     } else {
-      // timer starts straight away; the host can pause it
-      await upMeta({ phase: 'question', idx: i, qkey, voting: true, voteClosed: false, timer: { total: ms, remaining: ms, running: true, endsAt: DB.now() + ms }, stage: 0, media: null, openedAt: DB.now(), openedFor: qkey });
+      // song questions: the clip plays by itself and the timer starts when the music actually starts
+      const vid = T === 'tune' && !q.bonus ? ytId(q.yt) : null, waitMusic = !!vid && screenState() === 'ok';
+      let media = null;
+      if (vid) { const st = +q.clipStart || 0; media = { cmd: 'clip', n: (meta.media?.n || 0) + 1, vid, start: st, end: st + (+q.clipLen || 8) }; }
+      // otherwise the timer starts straight away; the host can pause it
+      await upMeta({ phase: 'question', idx: i, qkey, voting: true, voteClosed: false, timer: { total: ms, remaining: ms, running: !waitMusic, endsAt: waitMusic ? 0 : DB.now() + ms }, stage: 0, media, openedAt: DB.now(), openedFor: qkey });
       meta.qkey = qkey; meta.idx = i; meta.voting = true; runBots();
+      clearTimeout(waitT); waitStart = null;
+      if (vid && !waitMusic) toast(screenState() === 'off' ? '⚠️ Projector screen not open – no music, timer started' : '⚠️ Click the projector screen once to allow sound');
+      if (waitMusic) { waitStart = { n: media.n, qkey }; waitT = setTimeout(() => { if (waitStart?.qkey === qkey) { waitStart = null; startTimer(); toast('Music is slow to start – timer started anyway'); } }, 7000); }
     }
+  }
+  async function startTimer() {
+    const t = meta.timer; if (!t || t.running || meta.phase !== 'question') return;
+    const rem = timerLeft(t) || t.total;
+    await upMeta({ timer: Object.assign({}, t, { running: true, remaining: rem, endsAt: DB.now() + rem }), voting: true, voteClosed: false });
   }
   async function nextClue() { if (meta.phase !== 'question' || (meta.stage || 0) >= 2) return; await upMeta({ stage: (meta.stage || 0) + 1 }); }
   function screenState() { if (!screenSt || DB.now() - screenSt.t > 15000) return 'off'; return screenSt.unlocked ? 'ok' : 'click'; }
@@ -3518,9 +3530,9 @@ function Host() {
     } else if (!previewOn && box) box.remove();
     renderGame();
   }
-  async function playYT(kind) {
-    if (screenState() !== 'ok') toast(screenState() === 'off' ? '⚠️ Open the projector screen first – the music plays there' : '⚠️ Click the projector screen once to allow sound');
-    const q = Q(sel), vid = ytId(q.yt); if (!vid) return toast('No YouTube link for this question');
+  async function playYT(kind, qi = sel, quiet = false) {
+    if (screenState() !== 'ok' && !quiet) toast(screenState() === 'off' ? '⚠️ Open the projector screen first – the music plays there' : '⚠️ Click the projector screen once to allow sound');
+    const q = Q(qi), vid = ytId(q.yt); if (!vid) return toast('No YouTube link for this question');
     const start = kind === 'clip' ? (+q.clipStart || 0) : (+q.chorusStart || 0), len = kind === 'clip' ? (+q.clipLen || 8) : (+q.chorusLen || 20);
     const n = (meta.media?.n || 0) + 1;
     await upMeta({ media: kind === 'ystop' ? { cmd: 'ystop', n } : { cmd: kind, n, vid, start, end: start + len } });
@@ -3589,6 +3601,8 @@ function Host() {
       hot: hot ? Object.assign(tInfo(hot.k), { n: hot.n }) : null
     });
     await upMeta({ phase: 'reveal', stage: 3 });
+    clearTimeout(waitT); waitStart = null;
+    if (T === 'tune' && !q.bonus && ytId(q.yt)) await playYT('chorus', i, true); // the chorus plays by itself after the answer
     sel = Math.min(i + 1, secret.quiz.questions.length - 1);
     schedule(renderGame);
   }
@@ -3708,7 +3722,7 @@ function Host() {
               <button id="show" ${isLive ? 'class="sec"' : ''}>① Show clue 1 (voting opens)</button>
               <button class="ok" id="clue" ${!(isLive && (meta.stage || 0) < 2) ? 'disabled' : ''}>② Next clue ▶${isLive && (meta.stage || 0) < 2 ? ` (${PIC_PTS[(meta.stage || 0) + 1]} pt${PIC_PTS[(meta.stage || 0) + 1] > 1 ? 's' : ''})` : ''}</button>
               <button id="rev" ${!isLive ? 'disabled' : ''}>③ Full picture + answer</button>` : `
-              <button id="show" ${isLive ? 'class="sec"' : ''}>① Show question (timer starts)</button>
+              <button id="show" ${isLive ? 'class="sec"' : ''}>① Show question ${T === 'tune' && !q.bonus && ytId(q.yt) ? '+ play clip' : '(timer starts)'}</button>
               <button class="ok" id="open" ${!isLive || meta.voting ? 'disabled' : ''}>Reopen voting</button>
               <button class="warn" id="close" ${!(live && meta.voting) ? 'disabled' : ''}>Close voting</button>
               ${T === 'tf' && q.correct == null ? `<button class="ok" id="revT" ${!isLive ? 'disabled' : ''}>③ Reveal: TRUTH</button><button class="warn" id="revL" ${!isLive ? 'disabled' : ''}>③ Reveal: LIE</button>` : `<button id="rev" ${!isLive ? 'disabled' : ''}>③ Reveal answer</button>`}`}
