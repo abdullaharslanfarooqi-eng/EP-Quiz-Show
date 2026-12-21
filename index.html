@@ -3499,13 +3499,14 @@ function Host() {
     const q = Q(i), T = qType(q); const att = secret.attempts['q' + i] || 0; const ms = (q.time || 20) * 1000, qkey = `q${i}_${att}`;
     await DB.update(P(), { current: publicQ(i), reveal: null, pic: T === 'picture' ? (q.pic || null) : null, mediaStatus: null });
     if (T === 'picture') {
-      await upMeta({ phase: 'question', idx: i, qkey, voting: true, voteClosed: false, timer: null, stage: 0, media: null, openedAt: DB.now(), openedFor: qkey });
+      await upMeta({ phase: 'question', idx: i, qkey, voting: true, voteClosed: false, timer: null, stage: 0, media: { cmd: 'ystop', n: (meta.media?.n || 0) + 1 }, openedAt: DB.now(), openedFor: qkey });
       meta.qkey = qkey; meta.idx = i; meta.voting = true; meta.stage = 0; runBots();
     } else {
       // song questions: the clip plays by itself and the timer starts when the music actually starts
       const vid = T === 'tune' && !q.bonus ? ytId(q.yt) : null, waitMusic = !!vid && screenState() === 'ok';
       let media = null;
       if (vid) { const st = +q.clipStart || 0; media = { cmd: 'clip', n: (meta.media?.n || 0) + 1, vid, start: st, end: st + (+q.clipLen || 8) }; }
+      else media = { cmd: 'ystop', n: (meta.media?.n || 0) + 1 }; // stop any music still playing from the last question
       // otherwise the timer starts straight away; the host can pause it
       await upMeta({ phase: 'question', idx: i, qkey, voting: true, voteClosed: false, timer: { total: ms, remaining: ms, running: !waitMusic, endsAt: waitMusic ? 0 : DB.now() + ms }, stage: 0, media, openedAt: DB.now(), openedFor: qkey });
       meta.qkey = qkey; meta.idx = i; meta.voting = true; runBots();
@@ -3727,7 +3728,7 @@ function Host() {
               <button class="warn" id="close" ${!(live && meta.voting) ? 'disabled' : ''}>Close voting</button>
               ${T === 'tf' && q.correct == null ? `<button class="ok" id="revT" ${!isLive ? 'disabled' : ''}>③ Reveal: TRUTH</button><button class="warn" id="revL" ${!isLive ? 'disabled' : ''}>③ Reveal: LIE</button>` : `<button id="rev" ${!isLive ? 'disabled' : ''}>③ Reveal answer</button>`}`}
               <button class="sec" id="board">${ph === 'board' ? 'Hide leaderboard' : '📊 Leaderboard'}</button>
-              ${ytId(q.yt) ? `${T === 'tune' && !q.bonus ? '<button class="sec" id="clip">🎵 Play clip</button>' : ''}<button class="sec" id="chorus">🎶 Play chorus</button><button class="sec" id="ystop">■ Stop music</button><a class="btnlink" target="_blank" href="https://www.youtube.com/watch?v=${ytId(q.yt)}&t=${+(T === 'tune' && !q.bonus ? q.clipStart : q.chorusStart) || 0}s">YouTube ↗</a>` : ''}
+              ${ytId(q.yt) && !q.bonus ? `${T === 'tune' ? '<button class="sec" id="clip">🎵 Play clip</button>' : ''}<button class="sec" id="chorus">🎶 Play chorus</button><button class="sec" id="ystop">■ Stop music</button><a class="btnlink" target="_blank" href="https://www.youtube.com/watch?v=${ytId(q.yt)}&t=${+(T === 'tune' && !q.bonus ? q.clipStart : q.chorusStart) || 0}s">YouTube ↗</a>` : ''}
             </div>
             <div class="row" style="margin-top:14px;align-items:center">
               <span class="bigtimer" id="hTimer">${meta.timer ? Math.ceil(timerLeft(meta.timer) / 1000) + 's' : '—'}</span>
