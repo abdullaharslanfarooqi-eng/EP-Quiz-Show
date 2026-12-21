@@ -113,7 +113,7 @@ label{font-size:13px;color:var(--mut);font-weight:600;display:block;margin:0 0 4
 .round-k{font-size:2.6vw;font-weight:800;color:var(--acc);letter-spacing:.3vw;text-transform:uppercase}
 .round-t{font-size:7vw;font-weight:900;line-height:1.05;margin-top:1vw}
 .board-t{font-size:3.6vw;font-weight:900;margin:0 0 1.6vw;text-align:center}
-.board{display:grid;gap:.8vw 2vw;grid-auto-flow:column}
+.board{display:grid;gap:.8vw 2vw;grid-auto-flow:column;align-content:center;grid-auto-columns:1fr}
 .brow{display:flex;align-items:center;gap:1.4vw;background:#fff;border:1px solid var(--line);border-radius:1vw;padding:.7vw 1.4vw;animation:rise .5s both}
 .brow .r{width:3.4vw;height:3.4vw;flex:0 0 3.4vw;border-radius:50%;background:#ECEEFB;color:var(--acc);display:flex;align-items:center;justify-content:center;font-weight:900}
 .brow .nm{flex:1;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -208,7 +208,7 @@ label{font-size:13px;color:var(--mut);font-weight:600;display:block;margin:0 0 4
 .xchip{background:#fff;border:1px solid var(--line);border-radius:99px;padding:.5vw 1.4vw;font-size:1.7vw;font-weight:600;animation:rise .6s .4s both}
 .brow .av2{font-size:1.15em}
 .mv{font-size:.7em;font-weight:900;min-width:3em;text-align:center}
-.mv.up{color:var(--ok)}.mv.dn{color:var(--bad)}.mv.eq{color:var(--mut)}.mv.new{color:var(--acc)}
+.mv.up{color:var(--ok)}.mv.dn{color:var(--bad)}.mv.same{color:var(--mut)}.mv.new{color:var(--acc)}
 .pod .pav{font-size:5vw;line-height:1;margin-bottom:.4vw;animation:pop .6s both}
 .nm.click{cursor:pointer}.nm.click:hover{text-decoration:underline}
 .tmem{font-size:13px;background:#F6F7FC;border-radius:8px;padding:6px 10px;margin:2px 0 6px 34px;line-height:1.5}
@@ -3363,7 +3363,7 @@ function Screen() {
     if (!Object.keys(boardPrev).length) return '';
     if (!p) return '<span class="mv new">NEW</span>';
     const d = p - x.rank;
-    return d > 0 ? `<span class="mv up">▲${d}</span>` : d < 0 ? `<span class="mv dn">▼${-d}</span>` : '<span class="mv eq">–</span>';
+    return d > 0 ? `<span class="mv up">▲${d}</span>` : d < 0 ? `<span class="mv dn">▼${-d}</span>` : '<span class="mv same">–</span>';
   }
   function extrasHTML() {
     const bits = [];
