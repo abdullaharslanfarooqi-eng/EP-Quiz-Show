@@ -3524,6 +3524,7 @@ function Host() {
         if (T === 'next') fields += `<div class="half"><label>YouTube link</label><input data-f="yt" value="${esc(q.yt || '')}" placeholder="https://www.youtube.com/watch?v=…"></div>
           <div><label>Video starts at (sec)</label><input data-f="clipStart" type="number" min="0" value="${q.clipStart || 0}"></div>
           <div><label>PAUSE at (sec) – question</label><input data-f="pauseAt" type="number" min="0" value="${q.pauseAt || 0}"></div>
+          <div><label>Answer part starts at (sec, optional)</label><input data-f="restAt" type="number" min="0" value="${q.restAt || 0}"></div>
           <div><label>After reveal, play until (sec)</label><input data-f="endAt" type="number" min="0" value="${q.endAt || 0}"></div>
           <div class="half row" style="align-items:flex-end"><a class="btnlink" target="_blank" data-test="clip" href="#">▶ Watch from start</a><a class="btnlink" target="_blank" data-test="pause" href="#">▶ Watch from pause point</a></div>`;
         if (T === 'mc') fields += `<div class="half"><label>Image URL (optional)</label><input data-f="image" value="${esc(q.image)}" placeholder="https://…/picture.jpg"></div>
@@ -3554,7 +3555,7 @@ function Host() {
         <div class="full row"><label class="switch"><input type="checkbox" data-b="double" ${q.double ? 'checked' : ''}> Double points</label><label class="switch"><input type="checkbox" data-b="tiebreak" ${q.tiebreak ? 'checked' : ''}> Tie-breaker (points only separate tied teams)</label>${T === 'mc' ? `<label class="switch"><input type="checkbox" data-b="wager" ${q.wager ? 'checked' : ''}> 💰 Final wager (teams bet their points first)</label>` : ''}</div>
       </div></details>`;
     }).join('') || '<p class="mut">No questions yet.</p>';
-    const NUM = ['time', 'points', 'clipStart', 'clipLen', 'chorusStart', 'chorusLen', 'pauseAt', 'endAt'];
+    const NUM = ['time', 'points', 'clipStart', 'clipLen', 'chorusStart', 'chorusLen', 'pauseAt', 'endAt', 'restAt'];
     $$('.qcard', box).forEach(card => {
       const i = +card.dataset.i, q = draft.questions[i];
       $$('[data-f]', card).forEach(inp => inp.oninput = () => { const f = inp.dataset.f; q[f] = NUM.includes(f) ? (parseFloat(inp.value) || 0) : inp.value; saveDraft(); if (f === 'text' || f === 'round') { $('.qs', card).textContent = q.text || '(new question)'; $('summary .pill', card).textContent = q.round || '—'; } });
@@ -3762,7 +3763,7 @@ function Host() {
     const q = Q(qi), vid = ytId(q.yt); if (!vid) return toast('No YouTube link for this question');
     const n = (meta.media?.n || 0) + 1;
     if (qType(q) === 'next' && kind !== 'ystop') {
-      const st = kind === 'rest' ? (+q.pauseAt || 0) : (+q.clipStart || 0), en = kind === 'rest' ? (+q.endAt || st + 20) : Math.max(st + 1, +q.pauseAt || st + 10);
+      const st = kind === 'rest' ? (+q.restAt || +q.pauseAt || 0) : (+q.clipStart || 0), en = kind === 'rest' ? (+q.endAt || st + 20) : Math.max(st + 1, +q.pauseAt || st + 10);
       return upMeta({ media: { cmd: 'clip', show: true, big: true, n, vid, start: st, end: en } });
     }
     const start = kind === 'clip' ? (+q.clipStart || 0) : (+q.chorusStart || 0), len = kind === 'clip' ? (+q.clipLen || 8) : (+q.chorusLen || 20);
