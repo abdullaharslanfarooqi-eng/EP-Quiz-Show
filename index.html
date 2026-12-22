@@ -3086,6 +3086,8 @@ function Student() {
       } else if (!meta.voting) {
         const closedAfter = !!meta.voteClosed;
         const vid = T === 'next' && !closedAfter;
+        if (vid && current.free) { body = `${info}<div class="card status"><div class="icon">🎬</div><h2>Watch the video!</h2><p class="mut">When it stops, talk with your team and <b>write your answer on paper</b>. Show it when the teacher asks – correct teams get points!</p></div>${myScoreBox()}`; }
+        else
         body = `${info}${extra}<div class="card status"><div class="icon">${closedAfter ? '⏱' : vid ? '🎬' : '💬'}</div><h2>${closedAfter ? 'Voting closed' : vid ? 'Watch the video!' : 'Discuss with your team'}</h2>
           <p class="mut">${closedAfter ? 'No answer was submitted.' : vid ? 'It will stop at the big moment… then you guess what happens next.' : 'Voting opens soon. Look at the big screen.'}</p></div>${myScoreBox()}`;
       } else {
@@ -3228,14 +3230,16 @@ function Screen() {
     if (!ytReady) { ytQueue = m; return; }
     clearTimeout(ytTimer);
     if (m.cmd === 'ystop') { try { yt.stopVideo(); } catch (e) { } ytWrap.classList.remove('show'); setPlaying(false); return; }
+    if (m.cmd === 'ypause') { try { yt.pauseVideo(); } catch (e) { } setPlaying(false); return; }
+    if (m.cmd === 'yplay') { try { yt.playVideo(); } catch (e) { } ytWrap.classList.add('show'); return; }
     ytWrap.classList.toggle('show', m.cmd === 'chorus' || !!m.show); ytWrap.classList.toggle('big', !!m.big);
     yt.loadVideoById({ videoId: m.vid, startSeconds: m.start || 0, endSeconds: m.end || undefined });
-    ytTimer = setTimeout(() => { try { yt.pauseVideo(); } catch (e) { } setPlaying(false); ytWrap.classList.remove('show'); report('ended'); }, ((m.end || 0) - (m.start || 0)) * 1000 + 1500);
+    if (m.end) ytTimer = setTimeout(() => { try { yt.pauseVideo(); } catch (e) { } setPlaying(false); ytWrap.classList.remove('show'); report('ended'); }, ((m.end || 0) - (m.start || 0)) * 1000 + 1500);
   }
   function handleMedia() {
     if (!meta?.media || !unlocked || PREVIEW) return;
     if (lastMedia === meta.media.n) return; lastMedia = meta.media.n;
-    if (['clip', 'chorus', 'ystop'].includes(meta.media.cmd)) return ytDo(meta.media);
+    if (['clip', 'chorus', 'ystop', 'ypause', 'yplay'].includes(meta.media.cmd)) return ytDo(meta.media);
     const el = $('#qm'); if (!el) return;
     if (meta.media.cmd === 'stop') { el.pause(); return; }
     el.currentTime = 0; el.play().catch(() => { });
@@ -3588,7 +3592,7 @@ function Host() {
   }
 
   function validate() {
-    const bad = draft.questions.map((q, i) => (!String(q.text || '').trim() || (qType(q) !== 'tf' && q.options.some(o => !String(o).trim()) && (draft.settings.showQText || qType(q) !== 'mc')) || (qType(q) === 'picture' && !q.pic?.src)) ? i + 1 : 0).filter(Boolean);
+    const bad = draft.questions.map((q, i) => (!String(q.text || '').trim() || (qType(q) !== 'tf' && !(qType(q) === 'next' && !(+q.pauseAt)) && q.options.some(o => !String(o).trim()) && (draft.settings.showQText || qType(q) !== 'mc')) || (qType(q) === 'picture' && !q.pic?.src)) ? i + 1 : 0).filter(Boolean);
     return bad;
   }
 
@@ -3648,6 +3652,7 @@ function Host() {
     const q = Q(i), T = qType(q);
     const o = { num: i + 1, total: secret.quiz.questions.length, type: T, label: qLabel(i), round: q.round || '', text: q.text || '', options: (q.options || []).map(o => String(o || '')), points: q.points, double: !!q.double, tiebreak: !!q.tiebreak, bonus: !!q.bonus, wager: !!q.wager };
     if (T === 'tf') o.claim = q.claim || '';
+    if (T === 'next') o.free = !(+q.pauseAt);
     if (T === 'mc') { o.image = q.image || ''; o.audio = q.audio || ''; o.video = q.video || ''; o.emoji = q.emoji || ''; }
     return o;
   }
@@ -3661,7 +3666,14 @@ function Host() {
       meta.qkey = qkey; meta.idx = i; meta.voting = true; meta.stage = 0; runBots();
     } else {
       // song questions: the clip plays by itself and the timer starts when the music actually starts
-      const isNext = T === 'next';
+      const isNext = T === 'next', free = isNext && !(+q.pauseAt);
+      if (free) {
+        const vid0 = ytId(q.yt);
+        await upMeta({ phase: 'question', idx: i, qkey, voting: false, voteClosed: false, timer: null, stage: 0, openedAt: DB.now(), openedFor: qkey, media: vid0 ? { cmd: 'clip', show: true, big: true, n: (meta.media?.n || 0) + 1, vid: vid0, start: +q.clipStart || 0, end: 0 } : { cmd: 'ystop', n: (meta.media?.n || 0) + 1 } });
+        clearTimeout(waitT); waitStart = null;
+        if (screenState() !== 'ok') toast(screenState() === 'off' ? '⚠️ Open the projector screen first – the video plays there' : '⚠️ Click the projector screen once to allow sound');
+        return;
+      }
       const vid = (T === 'tune' && !q.bonus) || isNext ? ytId(q.yt) : null, waitMusic = !!vid && screenState() === 'ok';
       let media = null;
       if (vid && isNext) { const st = +q.clipStart || 0; media = { cmd: 'clip', show: true, big: true, n: (meta.media?.n || 0) + 1, vid, start: st, end: Math.max(st + 1, +q.pauseAt || st + 10) }; }
@@ -3966,7 +3978,8 @@ function Host() {
               <button class="warn" id="close" ${!(live && meta.voting) ? 'disabled' : ''}>Close voting</button>
               ${T === 'tf' && q.correct == null ? `<button class="ok" id="revT" ${!isLive ? 'disabled' : ''}>③ Reveal: TRUTH</button><button class="warn" id="revL" ${!isLive ? 'disabled' : ''}>③ Reveal: LIE</button>` : `<button id="rev" ${!isLive ? 'disabled' : ''}>③ Reveal answer</button>`}`}
               <button class="sec" id="board">${ph === 'board' ? 'Hide leaderboard' : '📊 Leaderboard'}</button>
-              ${ytId(q.yt) && T === 'next' ? `<button class="sec" id="clip">🎬 Replay clip</button><button class="sec" id="restB">▶ Play the rest</button><button class="sec" id="ystop">■ Stop video</button>` : ''}
+              ${ytId(q.yt) && T === 'next' && !(+q.pauseAt) ? `<button class="warn" id="vPause">⏸ Pause video</button><button class="ok" id="vPlay">▶ Continue video</button><button class="sec" id="ystop">■ Stop video</button><span class="mut small" style="align-self:center">Teams write answers on paper · give points with + next to each team</span>` : ''}
+              ${ytId(q.yt) && T === 'next' && +q.pauseAt ? `<button class="sec" id="clip">🎬 Replay clip</button><button class="sec" id="restB">▶ Play the rest</button><button class="sec" id="ystop">■ Stop video</button>` : ''}
               ${ytId(q.yt) && !q.bonus && T !== 'next' ? `${T === 'tune' ? '<button class="sec" id="clip">🎵 Play clip</button>' : ''}<button class="sec" id="chorus">🎶 Play chorus</button><button class="sec" id="ystop">■ Stop music</button><a class="btnlink" target="_blank" href="https://www.youtube.com/watch?v=${ytId(q.yt)}&t=${+(T === 'tune' && !q.bonus ? q.clipStart : q.chorusStart) || 0}s">YouTube ↗</a>` : ''}
             </div>
             <div class="row" style="margin-top:14px;align-items:center">
@@ -4001,7 +4014,7 @@ function Host() {
     on('pause', pauseResume); on('ext', () => extend(10)); on('rst', resetTimer); on('cancel', cancelQ); on('repeat', repeatQ);
     on('play', () => playMedia('play')); on('stop', () => playMedia('stop')); on('bots', addBots);
     on('clue', nextClue); on('betB', () => openBetting(sel)); on('wheelB', spinWheel); on('boxB', mysteryBox); on('boxOpen', openBox); on('revT', () => doReveal(0)); on('revL', () => doReveal(1));
-    on('clip', () => playYT('clip')); on('chorus', () => playYT('chorus')); on('ystop', () => playYT('ystop')); on('restB', () => playYT('rest'));
+    on('clip', () => playYT('clip')); on('chorus', () => playYT('chorus')); on('ystop', () => playYT('ystop')); on('restB', () => playYT('rest')); on('vPause', () => upMeta({ media: { cmd: 'ypause', n: (meta.media?.n || 0) + 1 } })); on('vPlay', () => upMeta({ media: { cmd: 'yplay', n: (meta.media?.n || 0) + 1 } }));
     $('#reg').onchange = e => upMeta({ reg: e.target.checked });
     $('#ss').onchange = e => upMeta({ showScores: e.target.checked });
     $('#snd').onchange = e => upMeta({ sound: e.target.checked });
