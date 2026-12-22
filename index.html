@@ -3219,20 +3219,22 @@ function Screen() {
       events: {
         onReady: () => { ytReady = true; if (ytQueue) { const q = ytQueue; ytQueue = null; ytDo(q); } },
         onError: e => { setPlaying(false); report('error', e.data); },
-        onStateChange: e => { if (e.data === 1) { setPlaying(true); report('playing'); } if (e.data === 0) { setPlaying(false); ytWrap.classList.remove('show'); clearTimeout(ytTimer); report('ended'); } }
+        onStateChange: e => { if (e.data === 1) { setPlaying(true); ytWrap.classList.toggle('show', ytShow); report('playing'); } if (e.data === 0 && Date.now() - ytLoadAt > 1500) { setPlaying(false); ytWrap.classList.remove('show'); clearTimeout(ytTimer); report('ended'); } }
       }
     });
   }
   function beat() { DB.set(`games/${pin}/screen`, { t: DB.now(), unlocked, yt: ytReady }); }
   function report(state, code) { DB.set(`games/${pin}/mediaStatus`, { n: lastMedia, state, code: code || 0 }); }
   function setPlaying(v) { ytPlaying = v; const eq = $('#eq'); if (eq) eq.classList.toggle('on', v); }
+  let ytShow = false, ytLoadAt = 0;
   function ytDo(m) {
     if (!ytReady) { ytQueue = m; return; }
     clearTimeout(ytTimer);
     if (m.cmd === 'ystop') { try { yt.stopVideo(); } catch (e) { } ytWrap.classList.remove('show'); setPlaying(false); return; }
     if (m.cmd === 'ypause') { try { yt.pauseVideo(); } catch (e) { } setPlaying(false); return; }
     if (m.cmd === 'yplay') { try { yt.playVideo(); } catch (e) { } ytWrap.classList.add('show'); return; }
-    ytWrap.classList.toggle('show', m.cmd === 'chorus' || !!m.show); ytWrap.classList.toggle('big', !!m.big);
+    ytShow = m.cmd === 'chorus' || !!m.show; ytLoadAt = Date.now();
+    ytWrap.classList.toggle('show', ytShow); ytWrap.classList.toggle('big', !!m.big);
     yt.loadVideoById({ videoId: m.vid, startSeconds: m.start || 0, endSeconds: m.end || undefined });
     if (m.end) ytTimer = setTimeout(() => { try { yt.pauseVideo(); } catch (e) { } setPlaying(false); ytWrap.classList.remove('show'); report('ended'); }, ((m.end || 0) - (m.start || 0)) * 1000 + 1500);
   }
