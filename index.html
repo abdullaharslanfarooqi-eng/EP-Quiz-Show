@@ -3187,7 +3187,7 @@ function Student() {
 function Screen() {
   const app = $('#app');
   const pin = params.get('pin');
-  let meta = null, teams = {}, current = null, reveal = null, scores = {}, answers = {}, ansUnsub = null, lastMedia = null, unlocked = false, boardPrev = {}, pic = null, bets = {}, betUnsub = null, betKey = '';
+  let meta = null, teams = {}, current = null, reveal = null, scores = {}, answers = {}, ansUnsub = null, lastMedia = null, unlocked = false, boardPrev = {}, pic = null, picQSrc = '', bets = {}, betUnsub = null, betKey = '';
   let yt = null, ytReady = false, ytQueue = null, ytPlaying = false, ytTimer = 0;
   const picHost = document.createElement('div'); picHost.className = 'picbox'; const picView = PicView(picHost);
   const ytWrap = document.createElement('div'); ytWrap.className = 'ytwrap'; ytWrap.innerHTML = '<div id="ytplayer"></div>'; document.body.appendChild(ytWrap);
@@ -3384,7 +3384,12 @@ function Screen() {
     app.innerHTML = `<div class="scr">${top()}<div class="scr-main ${ph === 'final' ? 'scrollbox' : ''}" ${ph === 'final' ? 'data-autoscroll="9000"' : ''}>${main}</div>${unlocked ? '' : '<div class="overlay" id="unlock"><b>Click to start the projector screen</b><span>Goes full screen and allows sound and video</span></div>'}</div>`;
     autoFit(ph); autoScroll();
     const slot = $('#picSlot');
-    if (slot && pic) { slot.prepend(picHost); picView.set(pic, ph === 'reveal' ? 3 : Math.min(2, meta.stage || 0)); }
+    if (slot && pic) {
+      // a new picture can arrive while the screen is still on the previous answer: never show it zoomed out before its first clue
+      const fresh = pic.src !== picQSrc;
+      if (ph !== 'reveal') picQSrc = pic.src;
+      slot.prepend(picHost); picView.set(pic, ph === 'reveal' ? (fresh ? 0 : 3) : (fresh ? 0 : Math.min(2, meta.stage || 0)), !fresh);
+    }
     if (enteredFinal) setTimeout(() => confetti(260, 6000), 1900);
     const wh = $('#wheel');
     if (wh) {
