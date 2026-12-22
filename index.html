@@ -97,7 +97,7 @@ label{font-size:13px;color:var(--mut);font-weight:600;display:block;margin:0 0 4
 .answered small{display:block;font-size:1.3vw;color:var(--mut);font-weight:700}
 .vstate{font-size:1.5vw;font-weight:800;padding:.4vw 1.2vw;border-radius:99px;background:#fff;border:1px solid var(--line);color:var(--mut)}
 .vstate.open{background:var(--ok);color:#fff;border-color:var(--ok)}
-.explain{margin-top:1.4vw;background:#fff;border-left:.6vw solid var(--ok);border-radius:1vw;padding:1vw 1.6vw;font-size:2vw;font-weight:600}
+.explain{margin-top:2.4vw;background:#fff;border-left:.6vw solid var(--ok);border-radius:1vw;padding:1vw 1.6vw;font-size:2vw;font-weight:600}
 .dist{display:flex;gap:3vw;align-items:flex-end;justify-content:center;height:30vh;margin-top:1vw}
 .bar{width:9vw;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
 .bar .f{width:100%;border-radius:1vw 1vw 0 0;transition:height .9s cubic-bezier(.2,.8,.2,1);min-height:.5vw}
@@ -287,6 +287,19 @@ label{font-size:13px;color:var(--mut);font-weight:600;display:block;margin:0 0 4
 @keyframes shake{0%,100%{transform:rotate(0)}20%{transform:rotate(-5deg)}40%{transform:rotate(5deg)}60%{transform:rotate(-3deg)}80%{transform:rotate(3deg)}}
 .boxres{font-size:3.6vw;font-weight:900;color:#1F2350;animation:pop .8s cubic-bezier(.2,1.6,.4,1) both;text-align:center;max-width:80vw}
 .boxres span{display:block;font-size:7vw}
+
+/* one-column leaderboard that scrolls */
+.scrollbox{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;outline:none}
+.board1{display:flex;flex-direction:column;gap:.8vw;width:100%;max-width:72vw;margin:0 auto;font-size:2.4vw;padding-bottom:3vw}
+.scr-main.scrollbox{display:block}
+.scr-main.scrollbox .podium{min-height:70vh}
+.finalrest{margin-top:2.4vw;font-size:2vw}
+/* emoji puzzles and video questions */
+.qmedia.emo{flex:0 0 48%}
+.emojiq{font-size:8.5vw;line-height:1.25;text-align:center;background:#fff;border-radius:2vw;padding:2vw 1.4vw;box-shadow:0 1vw 3vw rgba(40,44,120,.12);word-break:break-word}
+.watchmsg{flex:1;display:flex;align-items:center;justify-content:center;font-size:3.4vw;font-weight:800;color:var(--mut)}
+.ytwrap.big{width:84vw;height:47.25vw;top:57%}
+.phemoji{font-size:44px;text-align:center;background:#fff;border-radius:14px;padding:10px;margin:8px 0;line-height:1.3}
 </style></head>
 <body><div id="app"></div>
 <script>/* QR code generator (MIT, Kazuhiko Arase) */
@@ -3072,11 +3085,12 @@ function Student() {
           <div class="card status"><h2>✔ Submitted</h2><p class="mut">Wait for the answer to be revealed.</p></div>`;
       } else if (!meta.voting) {
         const closedAfter = !!meta.voteClosed;
-        body = `${info}${extra}<div class="card status"><div class="icon">${closedAfter ? '⏱' : '💬'}</div><h2>${closedAfter ? 'Voting closed' : 'Discuss with your team'}</h2>
-          <p class="mut">${closedAfter ? 'No answer was submitted.' : 'Voting opens soon. Look at the big screen.'}</p></div>${myScoreBox()}`;
+        const vid = T === 'next' && !closedAfter;
+        body = `${info}${extra}<div class="card status"><div class="icon">${closedAfter ? '⏱' : vid ? '🎬' : '💬'}</div><h2>${closedAfter ? 'Voting closed' : vid ? 'Watch the video!' : 'Discuss with your team'}</h2>
+          <p class="mut">${closedAfter ? 'No answer was submitted.' : vid ? 'It will stop at the big moment… then you guess what happens next.' : 'Voting opens soon. Look at the big screen.'}</p></div>${myScoreBox()}`;
       } else {
         const showT = meta.showQText !== false || T !== 'mc';
-        body = `${info}${extra}<div class="opts ${T === 'tf' ? 'two' : ''} ${picked != null ? 'chosen' : ''}">${LET.slice(0, nOpts(current)).map((L, i) => `<button class="opt ${optCls(current, i)} ${picked === i ? 'sel' : ''}" data-i="${i}"><span class="L">${T === 'tf' ? ansName(current, i) : L}</span>${T !== 'tf' && showT && current.options?.[i] ? `<span class="T">${esc(current.options[i])}</span>` : ''}</button>`).join('')}</div>
+        body = `${info}${extra}${current.emoji ? `<div class="phemoji">${esc(current.emoji)}</div>` : ''}<div class="opts ${T === 'tf' ? 'two' : ''} ${picked != null ? 'chosen' : ''}">${LET.slice(0, nOpts(current)).map((L, i) => `<button class="opt ${optCls(current, i)} ${picked === i ? 'sel' : ''}" data-i="${i}"><span class="L">${T === 'tf' ? ansName(current, i) : L}</span>${T !== 'tf' && showT && current.options?.[i] ? `<span class="T">${esc(current.options[i])}</span>` : ''}</button>`).join('')}</div>
           ${canJoker() ? `<button class="jk ${jokerOn ? 'on' : ''}" id="jk">${jokerOn ? '🃏 2× JOKER ON — double points if correct (tap to cancel)' : '🃏 Play your 2× joker here? (once per quiz)'}</button>` : ''}
           <button class="confirm ok" id="confirm" ${picked == null ? 'disabled' : ''}>${picked == null ? 'Tap an answer' : 'Confirm ' + ansName(current, picked) + (jokerOn && canJoker() ? ' with 2× joker' : '')}</button>`;
       }
@@ -3203,7 +3217,7 @@ function Screen() {
       events: {
         onReady: () => { ytReady = true; if (ytQueue) { const q = ytQueue; ytQueue = null; ytDo(q); } },
         onError: e => { setPlaying(false); report('error', e.data); },
-        onStateChange: e => { if (e.data === 1) { setPlaying(true); report('playing'); } if (e.data === 0) { setPlaying(false); ytWrap.classList.remove('show'); } }
+        onStateChange: e => { if (e.data === 1) { setPlaying(true); report('playing'); } if (e.data === 0) { setPlaying(false); ytWrap.classList.remove('show'); clearTimeout(ytTimer); report('ended'); } }
       }
     });
   }
@@ -3214,9 +3228,9 @@ function Screen() {
     if (!ytReady) { ytQueue = m; return; }
     clearTimeout(ytTimer);
     if (m.cmd === 'ystop') { try { yt.stopVideo(); } catch (e) { } ytWrap.classList.remove('show'); setPlaying(false); return; }
-    ytWrap.classList.toggle('show', m.cmd === 'chorus');
+    ytWrap.classList.toggle('show', m.cmd === 'chorus' || !!m.show); ytWrap.classList.toggle('big', !!m.big);
     yt.loadVideoById({ videoId: m.vid, startSeconds: m.start || 0, endSeconds: m.end || undefined });
-    ytTimer = setTimeout(() => { try { yt.pauseVideo(); } catch (e) { } setPlaying(false); ytWrap.classList.remove('show'); }, ((m.end || 0) - (m.start || 0)) * 1000 + 1500);
+    ytTimer = setTimeout(() => { try { yt.pauseVideo(); } catch (e) { } setPlaying(false); ytWrap.classList.remove('show'); report('ended'); }, ((m.end || 0) - (m.start || 0)) * 1000 + 1500);
   }
   function handleMedia() {
     if (!meta?.media || !unlocked || PREVIEW) return;
@@ -3238,6 +3252,32 @@ function Screen() {
   }
   function timerSVG() {
     return `<div class="timer"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="#fff" stroke="#E1E5EF" stroke-width="8"/><circle class="fg" cx="50" cy="50" r="45" fill="none" stroke="#3B3FB6" stroke-width="8" stroke-linecap="round" stroke-dasharray="283" stroke-dashoffset="0"/></svg><div class="v"></div></div>`;
+  }
+  // shrink a long question until everything fits on the projector
+  function autoFit(ph) {
+    const el = $('.scr-main'); if (!el || !['question', 'reveal'].includes(ph)) return;
+    let z = 1; el.style.zoom = 1;
+    while (el.scrollHeight > el.clientHeight + 2 && z > 0.5) { z -= 0.05; el.style.zoom = z; }
+  }
+  // leaderboards slowly scroll down so every team is seen; the host can also scroll by hand
+  let scrollRun = 0;
+  function autoScroll() {
+    const box = $('[data-autoscroll]'); const run = ++scrollRun; if (!box) return;
+    const wait = +box.dataset.autoscroll || 4000;
+    box.tabIndex = -1; try { box.focus({ preventScroll: true }); } catch (e) { }
+    setTimeout(() => {
+      let last = performance.now(), held = false, pos = box.scrollTop;
+      box.addEventListener('wheel', () => { held = true; }, { passive: true });
+      box.addEventListener('keydown', () => { held = true; });
+      const step = t => {
+        if (run !== scrollRun || held || !box.isConnected) return;
+        const dt = t - last; last = t;
+        if (box.scrollTop + box.clientHeight >= box.scrollHeight - 1) return;
+        pos += dt * 0.045 * (window.innerHeight / 900); box.scrollTop = pos;
+        requestAnimationFrame(step);
+      };
+      requestAnimationFrame(t => { last = t; step(t); });
+    }, wait);
   }
   function top() { return `<div class="scr-top"><span class="t">${esc(meta?.title || '')}</span><span>PIN ${esc(pin)}</span></div>`; }
   function render() {
@@ -3316,29 +3356,27 @@ function Screen() {
           <div class="pptletters">${LET.map((L, i) => `<div class="bg${L}" style="${isRev && i !== reveal.correct ? 'opacity:.2' : ''}">${L}</div>`).join('')}</div>
           ${isRev ? distHTML() + extrasHTML() : ''}</div>`;
       } else {
-        const media = current.video ? `<video id="qm" src="${esc(current.video)}" playsinline></video>` : current.image ? `<img src="${esc(current.image)}" alt="">` : '';
+        const media = current.emoji ? `<div class="emojiq">${esc(current.emoji)}</div>` : current.video ? `<video id="qm" src="${esc(current.video)}" playsinline></video>` : current.image ? `<img src="${esc(current.image)}" alt="">` : '';
         const audio = current.audio && !current.video ? `<audio id="qm" src="${esc(current.audio)}"></audio>` : '';
         const rimg = isRev && reveal.image ? `<div class="qmedia ansimg"><img src="${esc(reveal.image)}" alt="">${reveal.imageCredit ? `<div class="credit">Photo: ${esc(reveal.imageCredit)}</div>` : ''}</div>` : '';
+        const watching = current.type === 'next' && !meta.voting && !isRev && !meta.voteClosed;
         main = head + `<h1 class="qtext">${esc(current.text)}</h1>
-          <div class="qbody">${rimg || (media ? `<div class="qmedia">${media}</div>` : '')}${audio}${tiles(rimg ? 'sopts one' : 'sopts')}</div>` + after;
+          <div class="qbody">${watching ? '<div class="watchmsg">🎬 Watch carefully…</div>' : (rimg || (media ? `<div class="qmedia${current.emoji ? ' emo' : ''}">${media}</div>` : '')) + audio + tiles(rimg ? 'sopts one' : current.emoji ? 'sopts one' : 'sopts')}</div>` + after;
       }
     } else if (ph === 'cancelled') {
       main = `<div class="center"><div class="cancelled">This question has been cancelled</div></div>`;
     } else if (ph === 'board') {
-      const r = ranking(teams, scores);
-      const n = meta.boardTop > 0 ? Math.min(meta.boardTop, r.length) : r.length;
-      const list = r.slice(0, n);
-      const cols = n <= 6 ? 1 : n <= 20 ? 2 : 3, rows = Math.ceil(n / cols);
-      const fs = n <= 6 ? 2.6 : n <= 12 ? 2.3 : n <= 20 ? 1.8 : 1.4;
-      main = `<h1 class="board-t">${meta.boardTop > 0 && r.length > n ? 'Top ' + n + ' teams' : 'Leaderboard'}</h1>
-        <div class="board" style="grid-template-rows:repeat(${rows},auto);font-size:${fs}vw;${cols === 1 ? 'max-width:62vw;margin:0 auto;width:100%' : ''}">${list.map((x, i) => `<div class="brow ${x.rank <= 3 ? 'top' + x.rank : ''}" style="animation-delay:${(n - i) * 0.05}s"><span class="r">${x.rank}</span><span class="av2">${esc(x.avatar)}</span><span class="nm"><i>${x.no}</i>${esc(x.name)}</span>${moveHTML(x)}<span class="p">${x.pts}</span></div>`).join('')}</div>`;
+      const r = ranking(teams, scores), n = r.length;
+      main = `<h1 class="board-t">Leaderboard</h1>
+        <div class="scrollbox" data-autoscroll="4500"><div class="board1">${r.map((x, i) => `<div class="brow ${x.rank <= 3 ? 'top' + x.rank : ''}" style="animation-delay:${Math.min(i, 12) * 0.06}s"><span class="r">${x.rank}</span><span class="av2">${esc(x.avatar)}</span><span class="nm"><i>${x.no}</i>${esc(x.name)}</span>${moveHTML(x)}<span class="p">${x.pts}</span></div>`).join('')}</div></div>`;
     } else if (ph === 'final') {
       const r = ranking(teams, scores);
       const p = [r[1], r[0], r[2]];
       main = `<h1 class="board-t" style="font-size:4.4vw">🏆 Final results</h1><div class="podium">${p.map((x, i) => x ? `<div class="pod p${[2, 1, 3][i]}"><div class="pav">${esc(x.avatar)}</div><div class="nm">${esc(x.name)}</div><div class="pts">${x.pts} points</div><div class="blk">${x.rank}</div></div>` : '').join('')}</div>
-        <div class="rest">${r.slice(3, 12).map(x => `<span>${ord(x.rank)} ${esc(x.avatar)} ${esc(x.name)} (${x.pts})</span>`).join('')}</div>`;
+        ${r.length > 3 ? `<div class="board1 finalrest">${r.slice(3).map(x => `<div class="brow"><span class="r">${x.rank}</span><span class="av2">${esc(x.avatar)}</span><span class="nm"><i>${x.no}</i>${esc(x.name)}</span><span class="p">${x.pts}</span></div>`).join('')}</div>` : ''}`;
     }
-    app.innerHTML = `<div class="scr">${top()}<div class="scr-main">${main}</div>${unlocked ? '' : '<div class="overlay" id="unlock"><b>Click to start the projector screen</b><span>Goes full screen and allows sound and video</span></div>'}</div>`;
+    app.innerHTML = `<div class="scr">${top()}<div class="scr-main ${ph === 'final' ? 'scrollbox' : ''}" ${ph === 'final' ? 'data-autoscroll="9000"' : ''}>${main}</div>${unlocked ? '' : '<div class="overlay" id="unlock"><b>Click to start the projector screen</b><span>Goes full screen and allows sound and video</span></div>'}</div>`;
+    autoFit(ph); autoScroll();
     const slot = $('#picSlot');
     if (slot && pic) { slot.prepend(picHost); picView.set(pic, ph === 'reveal' ? 3 : Math.min(2, meta.stage || 0)); }
     if (enteredFinal) setTimeout(() => confetti(260, 6000), 1900);
@@ -3463,11 +3501,11 @@ function Host() {
 
   function renderEditor(openIdx = -1) {
     const box = $('#qed');
-    const TYPES = [['mc', 'Multiple choice'], ['tf', 'Truth or Lie'], ['picture', 'Picture reveal (30-20-10 points)'], ['tune', 'Name that tune (YouTube)']];
+    const TYPES = [['mc', 'Multiple choice'], ['tf', 'Truth or Lie'], ['picture', 'Picture reveal (30-20-10 points)'], ['tune', 'Name that tune (YouTube)'], ['next', 'What happens next? (YouTube video)']];
     const optRows = (q, i) => LET.map((L, j) => `<div class="half optin"><span class="L bg${L}">${L}</span><input data-o="${j}" value="${esc(q.options[j] || '')}" placeholder="Answer ${L}"><label class="switch" title="Correct answer"><input type="radio" name="cor${i}" data-c="${j}" ${q.correct === j ? 'checked' : ''}>✓</label></div>`).join('');
     box.innerHTML = draft.questions.map((q, i) => {
       const T = qType(q), pic = q.pic || {};
-      const icon = { mc: '❓', tf: '🤥', picture: '🔍', tune: '🎵' }[T];
+      const icon = { mc: '❓', tf: '🤥', picture: '🔍', tune: '🎵', next: '🎬' }[T];
       let fields = '';
       if (T === 'tf') {
         fields = `<div class="half"><label>Teacher's name (shown big)</label><input data-f="text" value="${esc(q.text)}" placeholder="e.g. Teacher Marcus"></div>
@@ -3478,6 +3516,12 @@ function Host() {
       } else {
         fields = `<div class="full"><label>Question</label><textarea data-f="text" rows="2">${esc(q.text)}</textarea></div>` + optRows(q, i);
         if (T !== 'picture') fields = `<div><label>Time (seconds)</label><input data-f="time" type="number" min="5" max="300" value="${q.time}"></div><div><label>Points</label><input data-f="points" type="number" min="0" max="1000" value="${q.points}"></div>` + fields;
+        if (T === 'mc') fields += `<div class="half"><label>Emoji puzzle (optional – shown huge on the projector)</label><input data-f="emoji" value="${esc(q.emoji || '')}" placeholder="e.g. 🎈🏠👴"></div><div class="half"></div>`;
+        if (T === 'next') fields += `<div class="half"><label>YouTube link</label><input data-f="yt" value="${esc(q.yt || '')}" placeholder="https://www.youtube.com/watch?v=…"></div>
+          <div><label>Video starts at (sec)</label><input data-f="clipStart" type="number" min="0" value="${q.clipStart || 0}"></div>
+          <div><label>PAUSE at (sec) – question</label><input data-f="pauseAt" type="number" min="0" value="${q.pauseAt || 0}"></div>
+          <div><label>After reveal, play until (sec)</label><input data-f="endAt" type="number" min="0" value="${q.endAt || 0}"></div>
+          <div class="half row" style="align-items:flex-end"><a class="btnlink" target="_blank" data-test="clip" href="#">▶ Watch from start</a><a class="btnlink" target="_blank" data-test="pause" href="#">▶ Watch from pause point</a></div>`;
         if (T === 'mc') fields += `<div class="half"><label>Image URL (optional)</label><input data-f="image" value="${esc(q.image)}" placeholder="https://…/picture.jpg"></div>
           <div><label>Audio URL</label><input data-f="audio" value="${esc(q.audio)}" placeholder="https://…/clip.mp3"></div>
           <div><label>Video URL</label><input data-f="video" value="${esc(q.video)}" placeholder="https://…/clip.mp4"></div>`;
@@ -3506,7 +3550,7 @@ function Host() {
         <div class="full row"><label class="switch"><input type="checkbox" data-b="double" ${q.double ? 'checked' : ''}> Double points</label><label class="switch"><input type="checkbox" data-b="tiebreak" ${q.tiebreak ? 'checked' : ''}> Tie-breaker (points only separate tied teams)</label>${T === 'mc' ? `<label class="switch"><input type="checkbox" data-b="wager" ${q.wager ? 'checked' : ''}> 💰 Final wager (teams bet their points first)</label>` : ''}</div>
       </div></details>`;
     }).join('') || '<p class="mut">No questions yet.</p>';
-    const NUM = ['time', 'points', 'clipStart', 'clipLen', 'chorusStart', 'chorusLen'];
+    const NUM = ['time', 'points', 'clipStart', 'clipLen', 'chorusStart', 'chorusLen', 'pauseAt', 'endAt'];
     $$('.qcard', box).forEach(card => {
       const i = +card.dataset.i, q = draft.questions[i];
       $$('[data-f]', card).forEach(inp => inp.oninput = () => { const f = inp.dataset.f; q[f] = NUM.includes(f) ? (parseFloat(inp.value) || 0) : inp.value; saveDraft(); if (f === 'text' || f === 'round') { $('.qs', card).textContent = q.text || '(new question)'; $('summary .pill', card).textContent = q.round || '—'; } });
@@ -3521,7 +3565,7 @@ function Host() {
         saveDraft(); renderEditor(i);
       };
       const tfc = $('[data-tfc]', card); if (tfc) tfc.onchange = () => { q.correct = tfc.value === '' ? null : +tfc.value; saveDraft(); };
-      $$('[data-test]', card).forEach(a => a.onclick = e => { const v = ytId(q.yt); if (!v) { e.preventDefault(); return alert('Paste the YouTube link first.'); } a.href = `https://www.youtube.com/watch?v=${v}&t=${Math.floor(a.dataset.test === 'clip' ? (q.clipStart || 0) : (q.chorusStart || 0))}s`; });
+      $$('[data-test]', card).forEach(a => a.onclick = e => { const v = ytId(q.yt); if (!v) { e.preventDefault(); return alert('Paste the YouTube link first.'); } a.href = `https://www.youtube.com/watch?v=${v}&t=${Math.floor(a.dataset.test === 'clip' ? (q.clipStart || 0) : a.dataset.test === 'pause' ? (q.pauseAt || 0) : (q.chorusStart || 0))}s`; });
       const pv = $('[data-pv]', card);
       if (pv && card.open) {
         const view = PicView(pv); let stage = 3; view.set(q.pic, stage, false);
@@ -3576,7 +3620,7 @@ function Host() {
     unsubs.push(DB.watch(P + '/presence', v => { presence = v || {}; schedule(renderGame); }));
     unsubs.push(DB.watch(P + '/scores', v => { scores = v || {}; schedule(renderGame); }));
     unsubs.push(DB.watch(P + '/reveal', v => { reveal = v; schedule(renderGame); }));
-    unsubs.push(DB.watch(P + '/mediaStatus', v => { mediaStatus = v; if (waitStart && v && v.n === waitStart.n && (v.state === 'playing' || v.state === 'error') && meta?.qkey === waitStart.qkey) { waitStart = null; clearTimeout(waitT); startTimer(); } schedule(renderGame); }));
+    unsubs.push(DB.watch(P + '/mediaStatus', v => { mediaStatus = v; if (waitStart && v && v.n === waitStart.n && (v.state === (waitStart.waitFor || 'playing') || v.state === 'error') && meta?.qkey === waitStart.qkey) { waitStart = null; clearTimeout(waitT); startTimer(true); } schedule(renderGame); }));
     unsubs.push(DB.watch(P + '/screen', v => { screenSt = v; schedule(renderGame); }));
     setInterval(hostTick, 250);
     setInterval(() => schedule(renderGame), 5000); // refresh "online" dots
@@ -3598,13 +3642,13 @@ function Host() {
     let k = 0; for (let j = 0; j <= i; j++) { const x = qs[j]; if (x.round !== q.round) continue; if (T === 'tune' ? (qType(x) === 'tune' && !x.bonus) : qType(x) === T) k++; }
     if (q.wager) return 'The Big Bet';
     if (T === 'tune') return q.bonus ? `Song ${Math.max(1, k)} · Bonus question` : `Song ${k}`;
-    return (T === 'picture' ? 'Picture ' : T === 'tf' ? 'Teacher ' : 'Question ') + k;
+    return (T === 'picture' ? 'Picture ' : T === 'tf' ? 'Teacher ' : T === 'next' ? 'Clip ' : q.emoji ? 'Puzzle ' : 'Question ') + k;
   }
   function publicQ(i) {
     const q = Q(i), T = qType(q);
     const o = { num: i + 1, total: secret.quiz.questions.length, type: T, label: qLabel(i), round: q.round || '', text: q.text || '', options: (q.options || []).map(o => String(o || '')), points: q.points, double: !!q.double, tiebreak: !!q.tiebreak, bonus: !!q.bonus, wager: !!q.wager };
     if (T === 'tf') o.claim = q.claim || '';
-    if (T === 'mc') { o.image = q.image || ''; o.audio = q.audio || ''; o.video = q.video || ''; }
+    if (T === 'mc') { o.image = q.image || ''; o.audio = q.audio || ''; o.video = q.video || ''; o.emoji = q.emoji || ''; }
     return o;
   }
   async function showQuestion(i) {
@@ -3617,22 +3661,30 @@ function Host() {
       meta.qkey = qkey; meta.idx = i; meta.voting = true; meta.stage = 0; runBots();
     } else {
       // song questions: the clip plays by itself and the timer starts when the music actually starts
-      const vid = T === 'tune' && !q.bonus ? ytId(q.yt) : null, waitMusic = !!vid && screenState() === 'ok';
+      const isNext = T === 'next';
+      const vid = (T === 'tune' && !q.bonus) || isNext ? ytId(q.yt) : null, waitMusic = !!vid && screenState() === 'ok';
       let media = null;
-      if (vid) { const st = +q.clipStart || 0; media = { cmd: 'clip', n: (meta.media?.n || 0) + 1, vid, start: st, end: st + (+q.clipLen || 8) }; }
+      if (vid && isNext) { const st = +q.clipStart || 0; media = { cmd: 'clip', show: true, big: true, n: (meta.media?.n || 0) + 1, vid, start: st, end: Math.max(st + 1, +q.pauseAt || st + 10) }; }
+      else if (vid) { const st = +q.clipStart || 0; media = { cmd: 'clip', n: (meta.media?.n || 0) + 1, vid, start: st, end: st + (+q.clipLen || 8) }; }
       else media = { cmd: 'ystop', n: (meta.media?.n || 0) + 1 }; // stop any music still playing from the last question
       // otherwise the timer starts straight away; the host can pause it
-      await upMeta({ phase: 'question', idx: i, qkey, voting: true, voteClosed: false, timer: { total: ms, remaining: ms, running: !waitMusic, endsAt: waitMusic ? 0 : DB.now() + ms }, stage: 0, media, openedAt: DB.now(), openedFor: qkey });
-      meta.qkey = qkey; meta.idx = i; meta.voting = true; runBots();
+      const hold = isNext && waitMusic; // video question: answers open when the clip stops
+      await upMeta({ phase: 'question', idx: i, qkey, voting: !hold, voteClosed: false, timer: { total: ms, remaining: ms, running: !waitMusic, endsAt: waitMusic ? 0 : DB.now() + ms }, stage: 0, media, openedAt: DB.now(), openedFor: qkey });
+      meta.qkey = qkey; meta.idx = i; meta.voting = !hold; if (!hold) runBots();
       clearTimeout(waitT); waitStart = null;
       if (vid && !waitMusic) toast(screenState() === 'off' ? '⚠️ Projector screen not open – no music, timer started' : '⚠️ Click the projector screen once to allow sound');
-      if (waitMusic) { waitStart = { n: media.n, qkey }; waitT = setTimeout(() => { if (waitStart?.qkey === qkey) { waitStart = null; startTimer(); toast('Music is slow to start – timer started anyway'); } }, 7000); }
+      if (waitMusic) {
+        const waitFor = isNext ? 'ended' : 'playing', ms2 = isNext ? (media.end - media.start) * 1000 + 9000 : 7000;
+        waitStart = { n: media.n, qkey, waitFor };
+        waitT = setTimeout(() => { if (waitStart?.qkey === qkey) { waitStart = null; startTimer(true); toast(isNext ? 'Clip finished – answers are open' : 'Music is slow to start – timer started anyway'); } }, ms2);
+      }
     }
   }
-  async function startTimer() {
+  async function startTimer(open) {
     const t = meta.timer; if (!t || t.running || meta.phase !== 'question') return;
-    const rem = timerLeft(t) || t.total;
-    await upMeta({ timer: Object.assign({}, t, { running: true, remaining: rem, endsAt: DB.now() + rem }), voting: true, voteClosed: false });
+    const rem = timerLeft(t) || t.total, wasClosed = !meta.voting;
+    await upMeta({ timer: Object.assign({}, t, { running: true, remaining: rem, endsAt: DB.now() + rem }), voting: true, voteClosed: false, ...(open && wasClosed ? { openedAt: DB.now() } : {}) });
+    if (wasClosed) runBots();
   }
   async function openBetting(i) {
     const att = secret.attempts['q' + i] || 0, qkey = `q${i}_${att}`;
@@ -3696,8 +3748,12 @@ function Host() {
   async function playYT(kind, qi = sel, quiet = false) {
     if (screenState() !== 'ok' && !quiet) toast(screenState() === 'off' ? '⚠️ Open the projector screen first – the music plays there' : '⚠️ Click the projector screen once to allow sound');
     const q = Q(qi), vid = ytId(q.yt); if (!vid) return toast('No YouTube link for this question');
-    const start = kind === 'clip' ? (+q.clipStart || 0) : (+q.chorusStart || 0), len = kind === 'clip' ? (+q.clipLen || 8) : (+q.chorusLen || 20);
     const n = (meta.media?.n || 0) + 1;
+    if (qType(q) === 'next' && kind !== 'ystop') {
+      const st = kind === 'rest' ? (+q.pauseAt || 0) : (+q.clipStart || 0), en = kind === 'rest' ? (+q.endAt || st + 20) : Math.max(st + 1, +q.pauseAt || st + 10);
+      return upMeta({ media: { cmd: 'clip', show: true, big: true, n, vid, start: st, end: en } });
+    }
+    const start = kind === 'clip' ? (+q.clipStart || 0) : (+q.chorusStart || 0), len = kind === 'clip' ? (+q.clipLen || 8) : (+q.chorusLen || 20);
     await upMeta({ media: kind === 'ystop' ? { cmd: 'ystop', n } : { cmd: kind, n, vid, start, end: start + len } });
   }
   async function showRound(i) { await DB.update(P(), { current: publicQ(i), reveal: null }); await upMeta({ phase: 'round', voting: false, idx: i, qkey: '' }); }
@@ -3782,6 +3838,7 @@ function Host() {
     await upMeta({ phase: 'reveal', stage: 3 });
     clearTimeout(waitT); waitStart = null;
     if (T === 'tune' && !q.bonus && ytId(q.yt)) await playYT('chorus', i, true); // the chorus plays by itself after the answer
+    if (T === 'next' && ytId(q.yt)) await playYT('rest', i, true); // and the rest of the video after a 'what happens next' answer
     sel = Math.min(i + 1, secret.quiz.questions.length - 1);
     schedule(renderGame);
   }
@@ -3904,12 +3961,13 @@ function Host() {
               <button class="ok" id="clue" ${!(isLive && (meta.stage || 0) < 2) ? 'disabled' : ''}>② Next clue ▶${isLive && (meta.stage || 0) < 2 ? ` (${PIC_PTS[(meta.stage || 0) + 1]} pt${PIC_PTS[(meta.stage || 0) + 1] > 1 ? 's' : ''})` : ''}</button>
               <button id="rev" ${!isLive ? 'disabled' : ''}>③ Full picture + answer</button>` : `
               ${q.wager ? `<button class="warn" id="betB">💰 Open betting${ph === 'wager' && cur === sel ? ` (${Object.keys(bets).filter(k => teams[k]).length}/${nTeams} bets)` : ''}</button>` : ''}
-              <button id="show" ${isLive ? 'class="sec"' : ''}>${q.wager ? '②' : '①'} Show question ${T === 'tune' && !q.bonus && ytId(q.yt) ? '+ play clip' : '(timer starts)'}</button>
+              <button id="show" ${isLive ? 'class="sec"' : ''}>${q.wager ? '②' : '①'} Show question ${T === 'tune' && !q.bonus && ytId(q.yt) ? '+ play clip' : T === 'next' ? '+ play video' : '(timer starts)'}</button>
               <button class="ok" id="open" ${!isLive || meta.voting ? 'disabled' : ''}>Reopen voting</button>
               <button class="warn" id="close" ${!(live && meta.voting) ? 'disabled' : ''}>Close voting</button>
               ${T === 'tf' && q.correct == null ? `<button class="ok" id="revT" ${!isLive ? 'disabled' : ''}>③ Reveal: TRUTH</button><button class="warn" id="revL" ${!isLive ? 'disabled' : ''}>③ Reveal: LIE</button>` : `<button id="rev" ${!isLive ? 'disabled' : ''}>③ Reveal answer</button>`}`}
               <button class="sec" id="board">${ph === 'board' ? 'Hide leaderboard' : '📊 Leaderboard'}</button>
-              ${ytId(q.yt) && !q.bonus ? `${T === 'tune' ? '<button class="sec" id="clip">🎵 Play clip</button>' : ''}<button class="sec" id="chorus">🎶 Play chorus</button><button class="sec" id="ystop">■ Stop music</button><a class="btnlink" target="_blank" href="https://www.youtube.com/watch?v=${ytId(q.yt)}&t=${+(T === 'tune' && !q.bonus ? q.clipStart : q.chorusStart) || 0}s">YouTube ↗</a>` : ''}
+              ${ytId(q.yt) && T === 'next' ? `<button class="sec" id="clip">🎬 Replay clip</button><button class="sec" id="restB">▶ Play the rest</button><button class="sec" id="ystop">■ Stop video</button>` : ''}
+              ${ytId(q.yt) && !q.bonus && T !== 'next' ? `${T === 'tune' ? '<button class="sec" id="clip">🎵 Play clip</button>' : ''}<button class="sec" id="chorus">🎶 Play chorus</button><button class="sec" id="ystop">■ Stop music</button><a class="btnlink" target="_blank" href="https://www.youtube.com/watch?v=${ytId(q.yt)}&t=${+(T === 'tune' && !q.bonus ? q.clipStart : q.chorusStart) || 0}s">YouTube ↗</a>` : ''}
             </div>
             <div class="row" style="margin-top:14px;align-items:center">
               <span class="bigtimer" id="hTimer">${meta.timer ? Math.ceil(timerLeft(meta.timer) / 1000) + 's' : '—'}</span>
@@ -3943,7 +4001,7 @@ function Host() {
     on('pause', pauseResume); on('ext', () => extend(10)); on('rst', resetTimer); on('cancel', cancelQ); on('repeat', repeatQ);
     on('play', () => playMedia('play')); on('stop', () => playMedia('stop')); on('bots', addBots);
     on('clue', nextClue); on('betB', () => openBetting(sel)); on('wheelB', spinWheel); on('boxB', mysteryBox); on('boxOpen', openBox); on('revT', () => doReveal(0)); on('revL', () => doReveal(1));
-    on('clip', () => playYT('clip')); on('chorus', () => playYT('chorus')); on('ystop', () => playYT('ystop'));
+    on('clip', () => playYT('clip')); on('chorus', () => playYT('chorus')); on('ystop', () => playYT('ystop')); on('restB', () => playYT('rest'));
     $('#reg').onchange = e => upMeta({ reg: e.target.checked });
     $('#ss').onchange = e => upMeta({ showScores: e.target.checked });
     $('#snd').onchange = e => upMeta({ sound: e.target.checked });
