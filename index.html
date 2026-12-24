@@ -3388,14 +3388,14 @@ function Screen() {
     } else if (ph === 'cancelled') {
       main = `<div class="center"><div class="cancelled">This question has been cancelled</div></div>`;
     } else if (ph === 'board') {
-      const r = ranking(teams, scores), n = r.length;
-      main = `<h1 class="board-t">Leaderboard</h1>
+      const r0 = ranking(teams, scores), r = +meta.boardTop ? r0.slice(0, +meta.boardTop) : r0, n = r.length;
+      main = `<h1 class="board-t">${+meta.boardTop && r0.length > r.length ? 'Leaderboard · Top ' + r.length : 'Leaderboard'}</h1>
         <div class="scrollbox" data-autoscroll="4500"><div class="board1">${r.map((x, i) => `<div class="brow ${x.rank <= 3 ? 'top' + x.rank : ''}" style="animation-delay:${Math.min(i, 12) * 0.06}s"><span class="r">${x.rank}</span><span class="av2">${esc(x.avatar)}</span><span class="nm"><i>${x.no}</i>${esc(x.name)}</span>${moveHTML(x)}<span class="p">${x.pts}</span></div>`).join('')}</div></div>`;
     } else if (ph === 'final') {
       const r = ranking(teams, scores);
       const p = [r[1], r[0], r[2]];
       main = `<h1 class="board-t" style="font-size:4.4vw">🏆 Final results</h1><div class="podium">${p.map((x, i) => x ? `<div class="pod p${[2, 1, 3][i]}"><div class="pav">${esc(x.avatar)}</div><div class="nm">${esc(x.name)}</div><div class="pts">${x.pts} points</div><div class="blk">${x.rank}</div></div>` : '').join('')}</div>
-        ${r.length > 3 ? `<div class="board1 finalrest">${r.slice(3).map(x => `<div class="brow"><span class="r">${x.rank}</span><span class="av2">${esc(x.avatar)}</span><span class="nm"><i>${x.no}</i>${esc(x.name)}</span><span class="p">${x.pts}</span></div>`).join('')}</div>` : ''}`;
+        ${r.length > 3 && +meta.boardTop !== 3 ? `<div class="board1 finalrest">${r.slice(3, +meta.boardTop || r.length).map(x => `<div class="brow"><span class="r">${x.rank}</span><span class="av2">${esc(x.avatar)}</span><span class="nm"><i>${x.no}</i>${esc(x.name)}</span><span class="p">${x.pts}</span></div>`).join('')}</div>` : ''}`;
     }
     app.innerHTML = `<div class="scr">${top()}<div class="scr-main ${ph === 'final' ? 'scrollbox' : ''}" ${ph === 'final' ? 'data-autoscroll="9000"' : ''}>${main}</div>${unlocked ? '' : '<div class="overlay" id="unlock"><b>Click to start the projector screen</b><span>Goes full screen and allows sound and video</span></div>'}</div>`;
     autoFit(ph); autoScroll();
@@ -3451,7 +3451,7 @@ function Host() {
   const app = $('#app');
   const SAVED = 'epq_host_game', DRAFT = 'epq_draft';
   let draft = (() => { try { return JSON.parse(localStorage.getItem(DRAFT)); } catch (e) { return null; } })() || clone(SAMPLE_QUIZ);
-  draft.settings = Object.assign({ maxTeams: 30, boardTop: 10, showQText: true, speed: true }, draft.settings || {});
+  draft.settings = Object.assign({ maxTeams: 30, boardTop: 0, showQText: true, speed: true }, draft.settings || {});
   let game = null; // {pin,key}
   let secret = null, meta = null, teams = {}, presence = {}, answers = {}, scores = {}, reveal = null;
   let bets = {}, betUnsub = null, betKeyW = '', waitStart = null, waitT = 0, lastHostHTML = '', screenSt = null, previewOn = false, sel = 0, connected = true, unsubs = [], ansUnsub = null, botTimers = [], expanded = new Set(), mediaStatus = null, editViews = {};
@@ -3989,6 +3989,7 @@ function Host() {
         ${(() => { const st = screenState(); return st === 'ok' ? '<span class="pill ok">🖥 Projector ready · sound on</span>' : st === 'click' ? '<span class="pill bad">🖥 Click the projector screen once!</span>' : '<span class="pill bad">🖥 Projector screen not open</span>'; })()}
         <button id="scr">🖥 Open projector screen</button><button class="sec" id="pv">${previewOn ? 'Hide preview' : '👁 Preview projector'}</button><button class="sec" id="phone">📱 Test phone</button>
         <button class="sec" id="lobby">QR / lobby</button>
+        <select id="topSel" class="sec" title="How many teams the leaderboard and final results show" style="width:auto">${[3, 5, 10, 15, 20, 0].map(n => `<option value="${n}" ${(+meta.boardTop || 0) === n ? 'selected' : ''}>${n ? 'Show top ' + n : 'Show all teams'}</option>`).join('')}</select>
         ${meta.demo ? `<button class="warn" id="demoB">■ Stop how-to video</button><button class="sec" id="demoP">${meta.demoPaused ? '▶ Continue video' : '⏸ Pause video'}</button><button class="sec" id="demoS">${meta.demoSound ? '🔇 Mute video' : '🔊 Video sound on'}</button>` : '<button class="sec" id="demoB" title="Play the How to play video on the projector">🎬 How-to video</button>'}
         <button class="sec" id="wheelB" title="Spin the prize wheel for one team (between rounds)">🎡 Spin wheel</button>
         ${ph === 'box' && !meta.special?.opened ? '<button class="ok" id="boxOpen">🎁 Open the box!</button>' : '<button class="sec" id="boxB" title="Mystery box for one team (e.g. the leader at half-time)">🎁 Mystery box</button>'}
@@ -4054,7 +4055,7 @@ function Host() {
     on('round', () => showRound(sel)); on('show', () => showQuestion(sel)); on('open', openVoting); on('close', closeVoting); on('rev', () => doReveal()); on('board', toggleBoard);
     on('pause', pauseResume); on('ext', () => extend(10)); on('rst', resetTimer); on('cancel', cancelQ); on('repeat', repeatQ);
     on('play', () => playMedia('play')); on('stop', () => playMedia('stop')); on('bots', addBots);
-    on('demoB', () => upMeta({ demo: meta.demo ? null : Date.now(), demoSound: null, demoPaused: null })); on('demoP', () => upMeta({ demoPaused: !meta.demoPaused })); on('demoS', () => upMeta({ demoSound: !meta.demoSound })); on('clue', nextClue); on('betB', () => openBetting(sel)); on('wheelB', spinWheel); on('boxB', mysteryBox); on('boxOpen', openBox); on('revT', () => doReveal(0)); on('revL', () => doReveal(1));
+    on('demoB', () => upMeta({ demo: meta.demo ? null : Date.now(), demoSound: null, demoPaused: null })); on('demoP', () => upMeta({ demoPaused: !meta.demoPaused })); on('demoS', () => upMeta({ demoSound: !meta.demoSound })); on('clue', nextClue); { const ts = $('#topSel'); if (ts) ts.onchange = e => upMeta({ boardTop: +e.target.value }); } on('betB', () => openBetting(sel)); on('wheelB', spinWheel); on('boxB', mysteryBox); on('boxOpen', openBox); on('revT', () => doReveal(0)); on('revL', () => doReveal(1));
     on('clip', () => playYT('clip')); on('chorus', () => playYT('chorus')); on('ystop', () => playYT('ystop')); on('restB', () => playYT('rest')); on('vPause', () => upMeta({ media: { cmd: 'ypause', n: (meta.media?.n || 0) + 1 } })); on('vPlay', () => upMeta({ media: { cmd: 'yplay', n: (meta.media?.n || 0) + 1 } }));
     $('#reg').onchange = e => upMeta({ reg: e.target.checked });
     $('#ss').onchange = e => upMeta({ showScores: e.target.checked });
