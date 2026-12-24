@@ -302,7 +302,7 @@ label{font-size:13px;color:var(--mut);font-weight:600;display:block;margin:0 0 4
 .phemoji{font-size:44px;text-align:center;background:#fff;border-radius:14px;padding:10px;margin:8px 0;line-height:1.3}
 
 .demobox{position:fixed;inset:0;background:#000;z-index:9999;display:none;align-items:center;justify-content:center}.demobox.on{display:flex}.demobox video{width:100%;height:100%;object-fit:contain}
-.fsbtn{position:fixed;right:1.2vw;bottom:1.2vw;z-index:10000;opacity:0;transition:opacity .3s;background:rgba(30,32,80,.85);color:#fff;border:0;border-radius:12px;padding:10px 16px;font:600 16px Inter,system-ui,sans-serif;cursor:pointer}.fsbtn.show,.fsbtn:hover{opacity:1}
+.fsbtn{position:fixed;right:1vw;bottom:1vw;z-index:10000;opacity:0;transition:opacity .3s;background:transparent;color:rgba(60,64,110,.55);border:0;padding:4px 8px;font:600 26px/1 system-ui,sans-serif;cursor:pointer}.fsbtn.show{opacity:1}.fsbtn:hover{color:rgba(60,64,110,.9)}
 </style></head>
 <body><div id="app"></div>
 <script>/* QR code generator (MIT, Kazuhiko Arase) */
@@ -2697,7 +2697,8 @@ function FireDB(cfg) {
     remove: p => db.ref(p).remove(),
     watch(p, cb) { const r = db.ref(p); const f = s => cb(s.val()); r.on('value', f); return () => r.off('value', f); },
     async claim(p, v) { const r = await db.ref(p).transaction(c => (c === null ? clone(v) : undefined)); return r.committed; },
-    onConnection(cb) { db.ref('.info/connected').on('value', s => cb(!!s.val())); }
+    // short blips are normal on Wi-Fi: Firebase queues every write and sends it again, so only warn after 4 s offline
+    onConnection(cb) { let t = 0; db.ref('.info/connected').on('value', s => { clearTimeout(t); if (s.val()) cb(true); else t = setTimeout(() => cb(false), 4000); }); }
   };
 }
 
@@ -3198,7 +3199,7 @@ function Screen() {
   if (PREVIEW) { unlocked = true; ytWrap.remove(); }
   if (!PREVIEW) {
     const fsB = document.createElement('button'); fsB.className = 'fsbtn'; fsB.title = 'Full screen (F)'; document.body.appendChild(fsB);
-    const fsUpd = () => { fsB.textContent = document.fullscreenElement ? '⤡ Exit full screen' : '⛶ Full screen'; };
+    const fsUpd = () => { fsB.textContent = document.fullscreenElement ? '⤡' : '⤢'; fsB.title = document.fullscreenElement ? 'Exit full screen (F)' : 'Full screen (F)'; };
     const fsTog = () => { if (document.fullscreenElement) document.exitFullscreen?.().catch(() => { }); else document.documentElement.requestFullscreen?.().catch(() => { }); };
     fsB.onclick = e => { e.stopPropagation(); fsTog(); }; document.addEventListener('fullscreenchange', fsUpd); fsUpd();
     document.addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !e.target.closest('input,textarea')) fsTog(); });
