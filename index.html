@@ -3446,6 +3446,22 @@ function Host() {
     app.innerHTML = '<div class="setup"><h2>Connecting…</h2></div>';
     try { await DB.init(); } catch (e) { app.innerHTML = `<div class="setup"><div class="card"><h2>Could not connect to Firebase</h2><p>${esc(e.message)}</p><p class="mut">Check the internet connection and the FIREBASE_CONFIG in this file.</p></div></div>`; return; }
     DB.onConnection(c => { connected = c; if (game) schedule(renderGame); });
+    // always pick up the latest quiz published next to this page (quiz.dat), so no import is needed
+    try {
+      if (MODE !== 'demo') {
+        const r = await fetch('quiz.dat?t=' + Date.now(), { cache: 'no-store' });
+        if (r.ok) {
+          const raw = atob((await r.text()).trim()), K = 'EPQ-2026', b = new Uint8Array(raw.length);
+          for (let i = 0; i < raw.length; i++) b[i] = raw.charCodeAt(i) ^ K.charCodeAt(i % K.length);
+          const d = JSON.parse(new TextDecoder().decode(b));
+          if (d && Array.isArray(d.questions) && d.v && d.v !== localStorage.getItem('epq_auto_v')) {
+            d.settings = Object.assign({ maxTeams: 30, boardTop: 10, showQText: true, speed: true }, d.settings || {});
+            const v = d.v; delete d.v; draft = d; saveDraft(); localStorage.setItem('epq_auto_v', v);
+            setTimeout(() => toast('Latest quiz loaded (' + d.questions.length + ' questions)'), 400);
+          }
+        }
+      }
+    } catch (e) { /* offline or no file: keep the quiz already on this laptop */ }
     renderSetup();
   })();
 
