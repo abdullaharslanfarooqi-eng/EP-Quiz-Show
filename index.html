@@ -3228,9 +3228,11 @@ function Screen() {
   function beat() { DB.set(`games/${pin}/screen`, { t: DB.now(), unlocked, yt: ytReady }); }
   let demoEl = null, demoOn = null;
   function handleDemo() {
-    const d = meta?.demo || null; if (demoEl) demoEl.querySelector('video').muted = !(meta?.demoSound && unlocked); if (d === demoOn) return; demoOn = d;
+    const d = meta?.demo || null;
+    if (demoEl && d && d === demoOn) { const v1 = demoEl.querySelector('video'); v1.muted = !(meta?.demoSound && unlocked); if (meta?.demoPaused && !v1.paused) v1.pause(); else if (!meta?.demoPaused && v1.paused && !v1.ended) v1.play().catch(() => { }); }
+    if (d === demoOn) return; demoOn = d;
     if (!demoEl) {
-      demoEl = document.createElement('div'); demoEl.className = 'demobox'; demoEl.innerHTML = '<video playsinline preload="auto"></video>'; document.body.appendChild(demoEl);
+      demoEl = document.createElement('div'); demoEl.className = 'demobox'; demoEl.innerHTML = '<video playsinline preload="auto" controls></video>'; document.body.appendChild(demoEl);
       const v0 = demoEl.querySelector('video'); v0.src = 'demo.mp4';
       v0.onended = () => { demoEl.classList.remove('on'); DB.update(`games/${pin}/meta`, { demo: null }); };
     }
@@ -3987,7 +3989,7 @@ function Host() {
         ${(() => { const st = screenState(); return st === 'ok' ? '<span class="pill ok">🖥 Projector ready · sound on</span>' : st === 'click' ? '<span class="pill bad">🖥 Click the projector screen once!</span>' : '<span class="pill bad">🖥 Projector screen not open</span>'; })()}
         <button id="scr">🖥 Open projector screen</button><button class="sec" id="pv">${previewOn ? 'Hide preview' : '👁 Preview projector'}</button><button class="sec" id="phone">📱 Test phone</button>
         <button class="sec" id="lobby">QR / lobby</button>
-        ${meta.demo ? `<button class="warn" id="demoB">■ Stop how-to video</button><button class="sec" id="demoS">${meta.demoSound ? '🔇 Mute video' : '🔊 Video sound on'}</button>` : '<button class="sec" id="demoB" title="Play the How to play video on the projector">🎬 How-to video</button>'}
+        ${meta.demo ? `<button class="warn" id="demoB">■ Stop how-to video</button><button class="sec" id="demoP">${meta.demoPaused ? '▶ Continue video' : '⏸ Pause video'}</button><button class="sec" id="demoS">${meta.demoSound ? '🔇 Mute video' : '🔊 Video sound on'}</button>` : '<button class="sec" id="demoB" title="Play the How to play video on the projector">🎬 How-to video</button>'}
         <button class="sec" id="wheelB" title="Spin the prize wheel for one team (between rounds)">🎡 Spin wheel</button>
         ${ph === 'box' && !meta.special?.opened ? '<button class="ok" id="boxOpen">🎁 Open the box!</button>' : '<button class="sec" id="boxB" title="Mystery box for one team (e.g. the leader at half-time)">🎁 Mystery box</button>'}
         <label class="switch card" style="padding:6px 10px"><input type="checkbox" id="reg" ${meta.reg ? 'checked' : ''}> Registration open</label>
@@ -4052,7 +4054,7 @@ function Host() {
     on('round', () => showRound(sel)); on('show', () => showQuestion(sel)); on('open', openVoting); on('close', closeVoting); on('rev', () => doReveal()); on('board', toggleBoard);
     on('pause', pauseResume); on('ext', () => extend(10)); on('rst', resetTimer); on('cancel', cancelQ); on('repeat', repeatQ);
     on('play', () => playMedia('play')); on('stop', () => playMedia('stop')); on('bots', addBots);
-    on('demoB', () => upMeta({ demo: meta.demo ? null : Date.now(), demoSound: null })); on('demoS', () => upMeta({ demoSound: !meta.demoSound })); on('clue', nextClue); on('betB', () => openBetting(sel)); on('wheelB', spinWheel); on('boxB', mysteryBox); on('boxOpen', openBox); on('revT', () => doReveal(0)); on('revL', () => doReveal(1));
+    on('demoB', () => upMeta({ demo: meta.demo ? null : Date.now(), demoSound: null, demoPaused: null })); on('demoP', () => upMeta({ demoPaused: !meta.demoPaused })); on('demoS', () => upMeta({ demoSound: !meta.demoSound })); on('clue', nextClue); on('betB', () => openBetting(sel)); on('wheelB', spinWheel); on('boxB', mysteryBox); on('boxOpen', openBox); on('revT', () => doReveal(0)); on('revL', () => doReveal(1));
     on('clip', () => playYT('clip')); on('chorus', () => playYT('chorus')); on('ystop', () => playYT('ystop')); on('restB', () => playYT('rest')); on('vPause', () => upMeta({ media: { cmd: 'ypause', n: (meta.media?.n || 0) + 1 } })); on('vPlay', () => upMeta({ media: { cmd: 'yplay', n: (meta.media?.n || 0) + 1 } }));
     $('#reg').onchange = e => upMeta({ reg: e.target.checked });
     $('#ss').onchange = e => upMeta({ showScores: e.target.checked });
