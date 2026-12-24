@@ -300,6 +300,8 @@ label{font-size:13px;color:var(--mut);font-weight:600;display:block;margin:0 0 4
 .watchmsg{flex:1;display:flex;align-items:center;justify-content:center;font-size:3.4vw;font-weight:800;color:var(--mut)}
 .ytwrap.big{width:84vw;height:47.25vw;top:57%}
 .phemoji{font-size:44px;text-align:center;background:#fff;border-radius:14px;padding:10px;margin:8px 0;line-height:1.3}
+
+.demobox{position:fixed;inset:0;background:#000;z-index:9999;display:none;align-items:center;justify-content:center}.demobox.on{display:flex}.demobox video{width:100%;height:100%;object-fit:contain}
 </style></head>
 <body><div id="app"></div>
 <script>/* QR code generator (MIT, Kazuhiko Arase) */
@@ -3197,7 +3199,7 @@ function Screen() {
   (async () => {
     try { await DB.init(); } catch (e) { app.innerHTML = `<div class="center"><h2>No connection: ${esc(e.message)}</h2></div>`; return; }
     const g = `games/${pin}`;
-    DB.watch(g + '/meta', v => { const ok = meta?.qkey; meta = v; if (v?.qkey !== ok) watchAns(); if ((v?.betKey || '') !== betKey) { betKey = v?.betKey || ''; betUnsub && betUnsub(); bets = {}; if (betKey) betUnsub = DB.watch(`games/${pin}/bets/${betKey}`, b => { bets = b || {}; schedule(render); }); } handleMedia(); schedule(render); });
+    DB.watch(g + '/meta', v => { const ok = meta?.qkey; meta = v; if (v?.qkey !== ok) watchAns(); if ((v?.betKey || '') !== betKey) { betKey = v?.betKey || ''; betUnsub && betUnsub(); bets = {}; if (betKey) betUnsub = DB.watch(`games/${pin}/bets/${betKey}`, b => { bets = b || {}; schedule(render); }); } handleMedia(); handleDemo(); schedule(render); });
     DB.watch(g + '/teams', v => { teams = v || {}; schedule(render); });
     DB.watch(g + '/current', v => { current = v; schedule(render); });
     DB.watch(g + '/reveal', v => { reveal = v; schedule(render); });
@@ -3224,6 +3226,18 @@ function Screen() {
     });
   }
   function beat() { DB.set(`games/${pin}/screen`, { t: DB.now(), unlocked, yt: ytReady }); }
+  let demoEl = null, demoOn = null;
+  function handleDemo() {
+    const d = meta?.demo || null; if (d === demoOn) return; demoOn = d;
+    if (!demoEl) {
+      demoEl = document.createElement('div'); demoEl.className = 'demobox'; demoEl.innerHTML = '<video playsinline preload="auto"></video>'; document.body.appendChild(demoEl);
+      const v0 = demoEl.querySelector('video'); v0.src = 'demo.mp4';
+      v0.onended = () => { demoEl.classList.remove('on'); DB.update(`games/${pin}/meta`, { demo: null }); };
+    }
+    const v = demoEl.querySelector('video');
+    if (d) { demoEl.classList.add('on'); try { v.currentTime = 0; } catch (e) { } v.muted = !unlocked; v.play().catch(() => { v.muted = true; v.play().catch(() => { }); }); }
+    else { demoEl.classList.remove('on'); v.pause(); }
+  }
   function report(state, code) { DB.set(`games/${pin}/mediaStatus`, { n: lastMedia, state, code: code || 0 }); }
   function setPlaying(v) { ytPlaying = v; const eq = $('#eq'); if (eq) eq.classList.toggle('on', v); }
   let ytShow = false, ytLoadAt = 0;
@@ -3973,6 +3987,7 @@ function Host() {
         ${(() => { const st = screenState(); return st === 'ok' ? '<span class="pill ok">🖥 Projector ready · sound on</span>' : st === 'click' ? '<span class="pill bad">🖥 Click the projector screen once!</span>' : '<span class="pill bad">🖥 Projector screen not open</span>'; })()}
         <button id="scr">🖥 Open projector screen</button><button class="sec" id="pv">${previewOn ? 'Hide preview' : '👁 Preview projector'}</button><button class="sec" id="phone">📱 Test phone</button>
         <button class="sec" id="lobby">QR / lobby</button>
+        ${meta.demo ? '<button class="warn" id="demoB">■ Stop how-to video</button>' : '<button class="sec" id="demoB" title="Play the How to play video on the projector">🎬 How-to video</button>'}
         <button class="sec" id="wheelB" title="Spin the prize wheel for one team (between rounds)">🎡 Spin wheel</button>
         ${ph === 'box' && !meta.special?.opened ? '<button class="ok" id="boxOpen">🎁 Open the box!</button>' : '<button class="sec" id="boxB" title="Mystery box for one team (e.g. the leader at half-time)">🎁 Mystery box</button>'}
         <label class="switch card" style="padding:6px 10px"><input type="checkbox" id="reg" ${meta.reg ? 'checked' : ''}> Registration open</label>
@@ -4037,7 +4052,7 @@ function Host() {
     on('round', () => showRound(sel)); on('show', () => showQuestion(sel)); on('open', openVoting); on('close', closeVoting); on('rev', () => doReveal()); on('board', toggleBoard);
     on('pause', pauseResume); on('ext', () => extend(10)); on('rst', resetTimer); on('cancel', cancelQ); on('repeat', repeatQ);
     on('play', () => playMedia('play')); on('stop', () => playMedia('stop')); on('bots', addBots);
-    on('clue', nextClue); on('betB', () => openBetting(sel)); on('wheelB', spinWheel); on('boxB', mysteryBox); on('boxOpen', openBox); on('revT', () => doReveal(0)); on('revL', () => doReveal(1));
+    on('demoB', () => upMeta({ demo: meta.demo ? null : Date.now() })); on('clue', nextClue); on('betB', () => openBetting(sel)); on('wheelB', spinWheel); on('boxB', mysteryBox); on('boxOpen', openBox); on('revT', () => doReveal(0)); on('revL', () => doReveal(1));
     on('clip', () => playYT('clip')); on('chorus', () => playYT('chorus')); on('ystop', () => playYT('ystop')); on('restB', () => playYT('rest')); on('vPause', () => upMeta({ media: { cmd: 'ypause', n: (meta.media?.n || 0) + 1 } })); on('vPlay', () => upMeta({ media: { cmd: 'yplay', n: (meta.media?.n || 0) + 1 } }));
     $('#reg').onchange = e => upMeta({ reg: e.target.checked });
     $('#ss').onchange = e => upMeta({ showScores: e.target.checked });
