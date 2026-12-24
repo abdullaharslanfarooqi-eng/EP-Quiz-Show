@@ -302,6 +302,7 @@ label{font-size:13px;color:var(--mut);font-weight:600;display:block;margin:0 0 4
 .phemoji{font-size:44px;text-align:center;background:#fff;border-radius:14px;padding:10px;margin:8px 0;line-height:1.3}
 
 .demobox{position:fixed;inset:0;background:#000;z-index:9999;display:none;align-items:center;justify-content:center}.demobox.on{display:flex}.demobox video{width:100%;height:100%;object-fit:contain}
+.fsbtn{position:fixed;right:1.2vw;bottom:1.2vw;z-index:10000;opacity:0;transition:opacity .3s;background:rgba(30,32,80,.85);color:#fff;border:0;border-radius:12px;padding:10px 16px;font:600 16px Inter,system-ui,sans-serif;cursor:pointer}.fsbtn.show,.fsbtn:hover{opacity:1}
 </style></head>
 <body><div id="app"></div>
 <script>/* QR code generator (MIT, Kazuhiko Arase) */
@@ -3195,6 +3196,14 @@ function Screen() {
   const ytWrap = document.createElement('div'); ytWrap.className = 'ytwrap'; ytWrap.innerHTML = '<div id="ytplayer"></div>'; document.body.appendChild(ytWrap);
   let lastKey = '', prevS = null, lastSec = null, spunFor = null, boxFor = null, boxDrum = null;
   if (PREVIEW) { unlocked = true; ytWrap.remove(); }
+  if (!PREVIEW) {
+    const fsB = document.createElement('button'); fsB.className = 'fsbtn'; fsB.title = 'Full screen (F)'; document.body.appendChild(fsB);
+    const fsUpd = () => { fsB.textContent = document.fullscreenElement ? '⤡ Exit full screen' : '⛶ Full screen'; };
+    const fsTog = () => { if (document.fullscreenElement) document.exitFullscreen?.().catch(() => { }); else document.documentElement.requestFullscreen?.().catch(() => { }); };
+    fsB.onclick = e => { e.stopPropagation(); fsTog(); }; document.addEventListener('fullscreenchange', fsUpd); fsUpd();
+    document.addEventListener('keydown', e => { if ((e.key === 'f' || e.key === 'F') && !e.target.closest('input,textarea')) fsTog(); });
+    let fsT = 0; document.addEventListener('mousemove', () => { fsB.classList.add('show'); clearTimeout(fsT); fsT = setTimeout(() => fsB.classList.remove('show'), 2500); });
+  }
   if (!pin) { app.innerHTML = '<div class="center"><h2>Open this screen from the host panel.</h2></div>'; return; }
   (async () => {
     try { await DB.init(); } catch (e) { app.innerHTML = `<div class="center"><h2>No connection: ${esc(e.message)}</h2></div>`; return; }
