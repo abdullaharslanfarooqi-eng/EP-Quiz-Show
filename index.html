@@ -320,6 +320,8 @@ label{font-size:13px;color:var(--mut);font-weight:600;display:block;margin:0 0 4
 @keyframes spot{from{background:radial-gradient(circle at 50% 50%,rgba(255,255,255,0) 0vw,rgba(15,17,45,.95) 4vw)}}
 .fco{text-align:center;font-size:2.6vw;font-weight:800;position:relative;z-index:2;margin-top:-2vw}
 .faward{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;animation:zoomin .8s cubic-bezier(.2,1.3,.4,1) both}.faward .aic{font-size:11vw}.faward .atitle{font-size:4.6vw;font-weight:900;color:var(--acc)}.faward .adet{font-size:2.6vw;color:var(--mut);font-weight:700;margin-top:1vw}
+
+.respv{border:2px dashed #8A4FD8}.respv-g{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;max-height:300px;overflow:auto}.respv ol{margin:0;padding-left:0;list-style:none;font-size:15px;line-height:1.7}.respv ol li{border-bottom:1px solid #eee}.respv .aw{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px;font-size:15px}.respv .aw span:first-child{font-size:26px}
 </style></head>
 <body><div id="app"></div>
 <script>/* QR code generator (MIT, Kazuhiko Arase) */
@@ -2729,8 +2731,8 @@ function ranking(teams, scores) {
   let r = 0; arr.forEach((x, i) => { if (i === 0 || x.pts !== arr[i - 1].pts || x.tb !== arr[i - 1].tb) r = i + 1; x.rank = r; });
   return arr;
 }
-function finalSteps(r, awards) {
-  const st = [['intro']], cnt = Math.min(r.length, 10);
+function finalSteps(r, awards, top) {
+  const st = [['intro']], cnt = Math.min(r.length, +top || 10);
   for (let i = cnt - 1; i >= 3; i--) st.push(['place', i]);
   if (r.length >= 3) st.push(['podium', 2]);
   if (r.length >= 2) st.push(['podium', 1]);
@@ -2756,7 +2758,34 @@ const Sound = (() => {
   function tone(f, d = .15, type = 'sine', v = .2, when = 0) { const a = c(), o = a.createOscillator(), g = a.createGain(), t = a.currentTime + when; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(a.destination); o.start(t); o.stop(t + d + .05); }
   function noise(d = .5, v = .15, when = 0, hp = 3000) { const a = c(), b = a.createBuffer(1, Math.floor(a.sampleRate * d), a.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length); const s = a.createBufferSource(); s.buffer = b; const f = a.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp; const g = a.createGain(); g.gain.value = v; s.connect(f).connect(g).connect(a.destination); s.start(a.currentTime + when); }
   const safe = fn => (...a) => { try { fn(...a); } catch (e) { } };
+  let mus = null;
+  function music(on) {
+    const a = c();
+    if (on && !mus) {
+      const g = a.createGain(); g.gain.setValueAtTime(0.0001, a.currentTime); g.gain.exponentialRampToValueAtTime(0.55, a.currentTime + 2.5); g.connect(a.destination);
+      const sp = 60 / 112 / 2, prog = [[261.6, 329.6, 392], [392, 493.9, 587.3], [220, 261.6, 329.6], [349.2, 440, 523.3]], bass = [130.8, 98, 110, 87.3];
+      const v = (f, t, d, type, vol) => { const o = a.createOscillator(), gg = a.createGain(); o.type = type; o.frequency.value = f; gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(vol, t + .015); gg.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(gg); gg.connect(g); o.start(t); o.stop(t + d + .05); };
+      const hat = t => { const b = a.createBuffer(1, Math.floor(a.sampleRate * .04), a.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length); const s0 = a.createBufferSource(), f = a.createBiquadFilter(), gg = a.createGain(); f.type = 'highpass'; f.frequency.value = 7000; gg.gain.value = .05; s0.buffer = b; s0.connect(f); f.connect(gg); gg.connect(g); s0.start(t); };
+      const kick = t => { const o = a.createOscillator(), gg = a.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + .18); gg.gain.setValueAtTime(.35, t); gg.gain.exponentialRampToValueAtTime(.0001, t + .25); o.connect(gg); gg.connect(g); o.start(t); o.stop(t + .3); };
+      let next = a.currentTime + .15, step = 0;
+      const tmr = setInterval(() => {
+        while (next < a.currentTime + .5) {
+          const bar = Math.floor(step / 8) % 4, e = step % 8, ch = prog[bar];
+          if (e === 0 || e === 4) { kick(next); v(bass[bar], next, .4, 'triangle', .25); }
+          if (e === 6) v(bass[bar] * 1.5, next, .2, 'triangle', .15);
+          if (e === 0) ch.forEach(f => v(f, next, sp * 8, 'triangle', .035));
+          if (e % 2 === 1) hat(next);
+          v(ch[[0, 1, 2, 1, 2, 0, 1, 2][e]] * 2, next, .16, 'sine', .05);
+          step++; next += sp;
+        }
+      }, 100);
+      mus = { g, tmr };
+    } else if (!on && mus) {
+      const m = mus; mus = null; clearInterval(m.tmr); m.g.gain.cancelScheduledValues(a.currentTime); m.g.gain.setValueAtTime(m.g.gain.value || .5, a.currentTime); m.g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + 1.2); setTimeout(() => m.g.disconnect(), 1500);
+    }
+  }
   return {
+    music: safe(music),
     unlock: safe(() => c().resume()),
     tick: safe(() => tone(950, .05, 'square', .04)),
     tickHi: safe(() => tone(1400, .09, 'square', .08)),
@@ -3369,7 +3398,7 @@ function Screen() {
     const T = JSON.stringify(teams), S = JSON.stringify(scores);
     const key = ph + '|' + meta.title + '|' + (ph === 'lobby' ? T + meta.reg
       : ph === 'question' || ph === 'reveal' ? [meta.qkey, meta.voting, meta.voteClosed, meta.showQText, meta.stage, !!meta.timer, pic?.src, JSON.stringify(reveal), JSON.stringify(current)].join('|')
-      : ph === 'board' || ph === 'final' ? T + S + meta.boardTop + JSON.stringify(boardPrev) + '|' + meta.fstep + JSON.stringify(meta.awards || null)
+      : ph === 'board' || ph === 'final' ? T + S + meta.boardTop + JSON.stringify(boardPrev) + '|' + meta.fstep + meta.music + JSON.stringify(meta.awards || null)
       : ph === 'wager' ? JSON.stringify(current) + Object.keys(bets).length + '/' + nTeams
       : ph === 'wheel' || ph === 'box' ? JSON.stringify(meta.special)
       : JSON.stringify(current));
@@ -3442,7 +3471,7 @@ function Screen() {
         <div class="scrollbox" data-autoscroll="7000"><div class="board1 race">${r.map((x, i) => { const q = pv(x.k), d = q ? q.r - x.rank : 0, fi = prevOrder.indexOf(x.k);
           return `<div class="brow ${x.rank <= 3 ? 'top' + x.rank : ''}" data-i="${i}" data-from="${fi < 0 ? r0.length : fi}" data-p0="${q && q.p != null ? q.p : x.pts}" data-p1="${x.pts}"><span class="r">${x.rank}</span><span class="av2">${esc(x.avatar)}</span><span class="nm"><i>${x.no}</i>${esc(x.name)}${d >= 2 ? `<b class="fire">🔥 +${d} places</b>` : ''}</span>${moveHTML(x)}<span class="p">${x.pts}</span></div>`; }).join('')}</div></div>`;
     } else if (ph === 'final') {
-      const r = ranking(teams, scores), steps = finalSteps(r, meta.awards), stp = steps[Math.min(+meta.fstep || 0, steps.length - 1)];
+      const r = ranking(teams, scores), steps = finalSteps(r, meta.awards, meta.boardTop), stp = steps[Math.min(+meta.fstep || 0, steps.length - 1)];
       const mem = x => (teams[x.k]?.members || []).map(esc).join(' · ');
       const big = (x, cls, medal, label) => `<div class="fcard ${cls}"><div class="fmedal">${medal}</div><div class="flabel">${label}</div><div class="fav">${esc(x.avatar)}</div><div class="fname">${esc(x.name)}</div><div class="fpts">${x.pts} points</div><div class="fmem">${mem(x)}</div></div>`;
       if (meta.fstep == null || stp[0] === 'all') {
@@ -3452,7 +3481,7 @@ function Screen() {
       } else if (stp[0] === 'intro') {
         main = `<div class="fintro"><div class="ftrophy">🏆</div><h1>Final results</h1><p>Who will be the champions?</p></div>`;
       } else if (stp[0] === 'place') {
-        const cnt = Math.min(r.length, 10), shown = r.slice(stp[1], cnt);
+        const cnt = Math.min(r.length, +meta.boardTop || 10), shown = r.slice(stp[1], cnt);
         main = `<h1 class="board-t">The countdown: ${ORD(r[cnt - 1].rank)} to ${ORD(r[3].rank)} place</h1><div class="board1 fcount">${shown.map((x, j) => `<div class="brow ${j === 0 ? 'newest' : ''}"><span class="r">${x.rank}</span><span class="av2">${esc(x.avatar)}</span><span class="nm"><i>${x.no}</i>${esc(x.name)}</span><span class="p">${x.pts}</span></div>`).join('')}</div>`;
       } else if (stp[0] === 'podium') {
         const x = r[stp[1]]; main = big(x, 'p' + (stp[1] + 1), stp[1] === 1 ? '🥈' : '🥉', ORD(x.rank) + ' place');
@@ -3464,7 +3493,7 @@ function Screen() {
         main = `<div class="faward"><div class="aic">${a.icon}</div><div class="atitle">${esc(a.title)}</div><div class="fav">${esc(x.avatar)}</div><div class="fname">${esc(x.name)}</div><div class="adet">${esc(a.detail)}</div></div>`;
       }
     }
-    const finalAll = ph === 'final' && (meta.fstep == null || (() => { const st = finalSteps(ranking(teams, scores), meta.awards); return st[Math.min(+meta.fstep, st.length - 1)][0] === 'all'; })());
+    const finalAll = ph === 'final' && (meta.fstep == null || (() => { const st = finalSteps(ranking(teams, scores), meta.awards, meta.boardTop); return st[Math.min(+meta.fstep, st.length - 1)][0] === 'all'; })());
     app.innerHTML = `<div class="scr">${top()}<div class="scr-main ${finalAll ? 'scrollbox' : ''}" ${finalAll ? 'data-autoscroll="9000"' : ''}>${main}</div>${unlocked ? '' : '<div class="overlay" id="unlock"><b>Click to start the projector screen</b><span>Goes full screen and allows sound and video</span></div>'}</div>`;
     autoFit(ph); autoScroll();
     const slot = $('#picSlot');
@@ -3474,6 +3503,7 @@ function Screen() {
       if (ph !== 'reveal') picQSrc = pic.src;
       slot.prepend(picHost); picView.set(pic, ph === 'reveal' ? (fresh ? 0 : 3) : (fresh ? 0 : Math.min(2, meta.stage || 0)), !fresh);
     }
+    Sound.music(unlocked && !PREVIEW && ph === 'final' && meta.music !== false && meta.sound !== false);
     if (ph === 'final') finalFx();
     if (ph === 'board') raceAnim();
     const wh = $('#wheel');
@@ -3512,7 +3542,7 @@ function Screen() {
     }, 900);
   }
   function finalFx() {
-    const r = ranking(teams, scores), steps = finalSteps(r, meta.awards), i = Math.min(+meta.fstep || 0, steps.length - 1), stp = meta.fstep == null ? ['all'] : steps[i];
+    const r = ranking(teams, scores), steps = finalSteps(r, meta.awards, meta.boardTop), i = Math.min(+meta.fstep || 0, steps.length - 1), stp = meta.fstep == null ? ['all'] : steps[i];
     const key = (meta.fstep ?? 'x') + ''; if (fxStep === key) return; const first = fxStep === null; fxStep = key; if (first && meta.fstep == null) return;
     const snd = unlocked && !PREVIEW && meta.sound !== false;
     if (stp[0] === 'intro' || stp[0] === 'place') { if (snd) Sound.drum(); }
@@ -3552,7 +3582,7 @@ function Host() {
   draft.settings = Object.assign({ maxTeams: 30, boardTop: 0, showQText: true, speed: true }, draft.settings || {});
   let game = null; // {pin,key}
   let secret = null, meta = null, teams = {}, presence = {}, answers = {}, scores = {}, reveal = null;
-  let bets = {}, betUnsub = null, betKeyW = '', waitStart = null, waitT = 0, lastHostHTML = '', screenSt = null, previewOn = false, sel = 0, connected = true, unsubs = [], ansUnsub = null, botTimers = [], expanded = new Set(), mediaStatus = null, editViews = {};
+  let resOpen = false, bets = {}, betUnsub = null, betKeyW = '', waitStart = null, waitT = 0, lastHostHTML = '', screenSt = null, previewOn = false, sel = 0, connected = true, unsubs = [], ansUnsub = null, botTimers = [], expanded = new Set(), mediaStatus = null, editViews = {};
 
   const saveDraft = () => localStorage.setItem(DRAFT, JSON.stringify(draft));
 
@@ -3613,7 +3643,7 @@ function Host() {
         <div class="card"><div class="row" style="align-items:flex-end">
           <div class="grow" style="min-width:240px"><label>Quiz title (shown on the big screen)</label><input id="title" value="${esc(draft.title)}"></div>
           <div style="width:130px"><label>Number of teams</label><input id="maxT" type="number" min="2" max="60" value="${s.maxTeams}"></div>
-          <div style="width:170px"><label>Leaderboard shows top</label><select id="topN">${[3, 5, 10, 15, 20, 0].map(n => `<option value="${n}" ${s.boardTop == n ? 'selected' : ''}>${n ? 'Top ' + n : 'All teams'}</option>`).join('')}</select></div>
+          <div style="width:170px"><label>Leaderboard shows top</label><select id="topN">${[3, 5, 6, 7, 8, 10, 15, 20, 0].map(n => `<option value="${n}" ${s.boardTop == n ? 'selected' : ''}>${n ? 'Top ' + n : 'All teams'}</option>`).join('')}</select></div>
         </div>
         <div class="row" style="margin-top:12px"><label class="switch"><input type="checkbox" id="jok" ${s.jokers !== false ? 'checked' : ''}> 🃏 Each team gets one 2× joker <span class="mut small">(doubles their points on one question they choose)</span></label></div>
         <div class="row" style="margin-top:12px"><label class="switch"><input type="checkbox" id="spd" ${s.speed !== false ? 'checked' : ''}> ⚡ Speed points <span class="mut small">(faster correct answers earn more: full points straight away, half points at the last second; not for picture, wager or tie-breaker questions)</span></label></div>
@@ -4027,7 +4057,13 @@ function Host() {
     secret.lastBoard = now; await saveSecret('lastBoard', now);
     await upMeta({ phase: 'board', prevPhase: meta.phase, voting: false });
   }
-  async function endQuiz() { if (!confirm('End the quiz and start the final results countdown?')) return; if (meta.voting) await closeVoting(); clearBots(); await upMeta({ phase: 'final', voting: false, fstep: 0, awards: computeAwards() }); }
+  async function endQuiz() { if (!confirm('Show the final results? The countdown starts on the projector.')) return; if (meta.voting) await closeVoting(); clearBots(); await upMeta({ phase: 'final', voting: false, fstep: 0, awards: computeAwards() }); }
+  function resPreviewHTML() {
+    const r = ranking(teams, scores), aw = computeAwards();
+    return `<div class="card respv"><div class="row"><h3 class="grow">👁 Results preview <span class="mut small">– only on your screen, not the projector</span></h3></div>
+      <div class="respv-g"><ol>${r.map(x => `<li><b>${ORD(x.rank)}</b> ${esc(x.avatar)} ${esc(x.name)} <span class="mut">#${x.no}</span> <b style="float:right">${x.pts}</b></li>`).join('') || '<li class="mut">No teams yet</li>'}</ol>
+      <div>${aw.map(a => { const t = teams[a.k] || {}; return `<div class="aw"><span>${a.icon}</span><div><b>${esc(a.title)}</b><br>${esc(t.avatar || '')} ${esc(t.name || '')} <span class="mut">– ${esc(a.detail)}</span></div></div>`; }).join('') || '<div class="mut">Awards appear after some questions are revealed.</div>'}</div></div></div>`;
+  }
   function computeAwards() {
     const cor = {}, fs = {}, fn = {}; let bet = null;
     secret.quiz.questions.forEach((q, i) => {
@@ -4104,15 +4140,16 @@ function Host() {
         ${(() => { const st = screenState(); return st === 'ok' ? '<span class="pill ok">🖥 Projector ready · sound on</span>' : st === 'click' ? '<span class="pill bad">🖥 Click the projector screen once!</span>' : '<span class="pill bad">🖥 Projector screen not open</span>'; })()}
         <button id="scr">🖥 Open projector screen</button><button class="sec" id="pv">${previewOn ? 'Hide preview' : '👁 Preview projector'}</button><button class="sec" id="phone">📱 Test phone</button>
         <button class="sec" id="lobby">QR / lobby</button>
-        <select id="topSel" class="sec" title="How many teams the leaderboard and final results show" style="width:auto">${[3, 5, 10, 15, 20, 0].map(n => `<option value="${n}" ${(+meta.boardTop || 0) === n ? 'selected' : ''}>${n ? 'Show top ' + n : 'Show all teams'}</option>`).join('')}</select>
-        ${ph === 'final' && meta.fstep != null ? (() => { const st = finalSteps(ranking(teams, scores), meta.awards), i = +meta.fstep, nx = st[i + 1]; const lab = !nx ? '' : nx[0] === 'place' ? 'Reveal ' + ORD(nx[1] + 1) + ' place' : nx[0] === 'podium' ? 'Reveal ' + ORD(nx[1] + 1) + ' place 🏅' : nx[0] === 'winner' ? 'Reveal the WINNER 🥇' : nx[0] === 'award' ? 'Award: ' + meta.awards[nx[1]].title : 'Show all results'; return (nx ? `<button class="warn" id="fnext">▶ ${lab}</button>` : '') + (i > 0 ? '<button class="sec" id="fback">◀ Back</button>' : '') + (nx ? '<button class="sec" id="fall">⏭ Skip to all results</button>' : ''); })() : ''}
+        <select id="topSel" class="sec" title="How many teams the leaderboard and final results show" style="width:auto">${[3, 5, 6, 7, 8, 10, 15, 20, 0].map(n => `<option value="${n}" ${(+meta.boardTop || 0) === n ? 'selected' : ''}>${n ? 'Show top ' + n : 'Show all teams'}</option>`).join('')}</select>
+        ${ph === 'final' && meta.fstep != null ? (() => { const st = finalSteps(ranking(teams, scores), meta.awards, meta.boardTop), i = +meta.fstep, nx = st[i + 1]; const lab = !nx ? '' : nx[0] === 'place' ? 'Reveal ' + ORD(nx[1] + 1) + ' place' : nx[0] === 'podium' ? 'Reveal ' + ORD(nx[1] + 1) + ' place 🏅' : nx[0] === 'winner' ? 'Reveal the WINNER 🥇' : nx[0] === 'award' ? 'Award: ' + meta.awards[nx[1]].title : 'Show all results'; return (nx ? `<button class="warn" id="fnext">▶ ${lab}</button>` : '') + (i > 0 ? '<button class="sec" id="fback">◀ Back</button>' : '') + `<button class="sec" id="fmus">${meta.music === false ? '🎵 Music on' : '🔇 Music off'}</button>` + (nx ? '<button class="sec" id="fall">⏭ Skip to all results</button>' : ''); })() : ''}
         ${meta.demo ? `<button class="warn" id="demoB">■ Stop how-to video</button><button class="sec" id="demoP">${meta.demoPaused ? '▶ Continue video' : '⏸ Pause video'}</button><button class="sec" id="demoS">${meta.demoSound ? '🔇 Mute video' : '🔊 Video sound on'}</button>` : '<button class="sec" id="demoB" title="Play the How to play video on the projector">🎬 How-to video</button>'}
         <button class="sec" id="wheelB" title="Spin the prize wheel for one team (between rounds)">🎡 Spin wheel</button>
         ${ph === 'box' && !meta.special?.opened ? '<button class="ok" id="boxOpen">🎁 Open the box!</button>' : '<button class="sec" id="boxB" title="Mystery box for one team (e.g. the leader at half-time)">🎁 Mystery box</button>'}
         <label class="switch card" style="padding:6px 10px"><input type="checkbox" id="reg" ${meta.reg ? 'checked' : ''}> Registration open</label>
         <label class="switch card" style="padding:6px 10px"><input type="checkbox" id="ss" ${meta.showScores ? 'checked' : ''}> Scores on phones</label>
         <label class="switch card" style="padding:6px 10px"><input type="checkbox" id="snd" ${meta.sound !== false ? 'checked' : ''}> 🔊 Sound</label>
-        <button class="sec" id="csv">⬇ Export results</button><button class="danger" id="end">End quiz</button><button class="ghost" id="exit">Exit</button></div>
+        <button class="sec" id="csv">⬇ Export results</button><button class="sec" id="resPv">${resOpen ? '🙈 Hide preview' : '👁 Results preview (only you)'}</button><button class="danger" id="end">🏆 Show results</button><button class="ghost" id="exit">Exit</button></div>
+      ${resOpen ? resPreviewHTML() : ''}
       <div class="hgrid">
         <div class="card qlist">${list}</div>
         <div style="display:flex;flex-direction:column;gap:14px">
@@ -4135,7 +4172,7 @@ function Host() {
               <button class="ok" id="open" ${!isLive || meta.voting ? 'disabled' : ''}>Reopen voting</button>
               <button class="warn" id="close" ${!(live && meta.voting) ? 'disabled' : ''}>Close voting</button>
               ${T === 'tf' && q.correct == null ? `<button class="ok" id="revT" ${!isLive ? 'disabled' : ''}>③ Reveal: TRUTH</button><button class="warn" id="revL" ${!isLive ? 'disabled' : ''}>③ Reveal: LIE</button>` : `<button id="rev" ${!isLive ? 'disabled' : ''}>③ Reveal answer</button>`}`}
-              <button class="sec" id="board">${ph === 'board' ? 'Hide leaderboard' : '📊 Leaderboard'}</button>
+              ${ph === 'board' ? '<button class="sec" id="board">Hide leaderboard</button>' : ''}
               ${ytId(q.yt) && T === 'next' && !(+q.pauseAt) ? `<button class="warn" id="vPause">⏸ Pause video</button><button class="ok" id="vPlay">▶ Continue video</button><button class="sec" id="ystop">■ Stop video</button><span class="mut small" style="align-self:center">Teams write answers on paper · give points with + next to each team</span>` : ''}
               ${ytId(q.yt) && T === 'next' && +q.pauseAt ? `<button class="sec" id="clip">🎬 Replay clip</button><button class="sec" id="restB">▶ Play the rest</button><button class="sec" id="ystop">■ Stop video</button>` : ''}
               ${ytId(q.yt) && !q.bonus && T !== 'next' ? `${T === 'tune' ? '<button class="sec" id="clip">🎵 Play clip</button>' : ''}<button class="sec" id="chorus">🎶 Play chorus</button><button class="sec" id="ystop">■ Stop music</button><a class="btnlink" target="_blank" href="https://www.youtube.com/watch?v=${ytId(q.yt)}&t=${+(T === 'tune' && !q.bonus ? q.clipStart : q.chorusStart) || 0}s">YouTube ↗</a>` : ''}
@@ -4165,13 +4202,13 @@ function Host() {
     ['.qlist', '.tlist'].forEach((c, i) => { const el = $(c); if (el) el.scrollTop = keep[i]; }); window.scrollTo(0, wy);
     $$('.qi').forEach(el => el.onclick = () => { sel = +el.dataset.q; renderGame(); });
     const on = (id, fn) => { const b = $('#' + id); if (b) b.onclick = fn; };
-    on('scr', openScreen); on('pv', togglePreview); on('phone', openPhone); on('csv', exportCSV); on('end', endQuiz);
+    on('scr', openScreen); on('pv', togglePreview); on('phone', openPhone); on('csv', exportCSV); on('end', endQuiz); on('resPv', () => { resOpen = !resOpen; renderGame(); });
     on('exit', () => { if (confirm('Leave the host panel? The game keeps running and you can resume it.')) location.reload(); });
     on('lobby', async () => { if (meta.voting) await closeVoting(); upMeta({ phase: 'lobby' }); });
     on('round', () => showRound(sel)); on('show', () => showQuestion(sel)); on('open', openVoting); on('close', closeVoting); on('rev', () => doReveal()); on('board', toggleBoard);
     on('pause', pauseResume); on('ext', () => extend(10)); on('rst', resetTimer); on('cancel', cancelQ); on('repeat', repeatQ);
     on('play', () => playMedia('play')); on('stop', () => playMedia('stop')); on('bots', addBots);
-    on('demoB', () => upMeta({ demo: meta.demo ? null : Date.now(), demoSound: null, demoPaused: null })); on('demoP', () => upMeta({ demoPaused: !meta.demoPaused })); on('demoS', () => upMeta({ demoSound: !meta.demoSound })); on('fnext', () => upMeta({ fstep: (+meta.fstep || 0) + 1 })); on('fback', () => upMeta({ fstep: Math.max(0, (+meta.fstep || 0) - 1) })); on('fall', () => upMeta({ fstep: finalSteps(ranking(teams, scores), meta.awards).length - 1 })); on('clue', nextClue); { const ts = $('#topSel'); if (ts) ts.onchange = e => upMeta({ boardTop: +e.target.value }); } on('betB', () => openBetting(sel)); on('wheelB', spinWheel); on('boxB', mysteryBox); on('boxOpen', openBox); on('revT', () => doReveal(0)); on('revL', () => doReveal(1));
+    on('demoB', () => upMeta({ demo: meta.demo ? null : Date.now(), demoSound: null, demoPaused: null })); on('demoP', () => upMeta({ demoPaused: !meta.demoPaused })); on('demoS', () => upMeta({ demoSound: !meta.demoSound })); on('fmus', () => upMeta({ music: meta.music === false })); on('fnext', () => upMeta({ fstep: (+meta.fstep || 0) + 1 })); on('fback', () => upMeta({ fstep: Math.max(0, (+meta.fstep || 0) - 1) })); on('fall', () => upMeta({ fstep: finalSteps(ranking(teams, scores), meta.awards, meta.boardTop).length - 1 })); on('clue', nextClue); { const ts = $('#topSel'); if (ts) ts.onchange = e => upMeta({ boardTop: +e.target.value }); } on('betB', () => openBetting(sel)); on('wheelB', spinWheel); on('boxB', mysteryBox); on('boxOpen', openBox); on('revT', () => doReveal(0)); on('revL', () => doReveal(1));
     on('clip', () => playYT('clip')); on('chorus', () => playYT('chorus')); on('ystop', () => playYT('ystop')); on('restB', () => playYT('rest')); on('vPause', () => upMeta({ media: { cmd: 'ypause', n: (meta.media?.n || 0) + 1 } })); on('vPlay', () => upMeta({ media: { cmd: 'yplay', n: (meta.media?.n || 0) + 1 } }));
     $('#reg').onchange = e => upMeta({ reg: e.target.checked });
     $('#ss').onchange = e => upMeta({ showScores: e.target.checked });
