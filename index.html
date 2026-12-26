@@ -2762,20 +2762,20 @@ const Sound = (() => {
   function music(on) {
     const a = c();
     if (on && !mus) {
-      const g = a.createGain(); g.gain.setValueAtTime(0.0001, a.currentTime); g.gain.exponentialRampToValueAtTime(0.55, a.currentTime + 2.5); g.connect(a.destination);
+      const g = a.createGain(); g.gain.setValueAtTime(0.0001, a.currentTime); g.gain.exponentialRampToValueAtTime(1, a.currentTime + 1.5); const comp = a.createDynamicsCompressor(); g.connect(comp); comp.connect(a.destination);
       const sp = 60 / 112 / 2, prog = [[261.6, 329.6, 392], [392, 493.9, 587.3], [220, 261.6, 329.6], [349.2, 440, 523.3]], bass = [130.8, 98, 110, 87.3];
       const v = (f, t, d, type, vol) => { const o = a.createOscillator(), gg = a.createGain(); o.type = type; o.frequency.value = f; gg.gain.setValueAtTime(0, t); gg.gain.linearRampToValueAtTime(vol, t + .015); gg.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(gg); gg.connect(g); o.start(t); o.stop(t + d + .05); };
-      const hat = t => { const b = a.createBuffer(1, Math.floor(a.sampleRate * .04), a.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length); const s0 = a.createBufferSource(), f = a.createBiquadFilter(), gg = a.createGain(); f.type = 'highpass'; f.frequency.value = 7000; gg.gain.value = .05; s0.buffer = b; s0.connect(f); f.connect(gg); gg.connect(g); s0.start(t); };
-      const kick = t => { const o = a.createOscillator(), gg = a.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + .18); gg.gain.setValueAtTime(.35, t); gg.gain.exponentialRampToValueAtTime(.0001, t + .25); o.connect(gg); gg.connect(g); o.start(t); o.stop(t + .3); };
+      const hat = t => { const b = a.createBuffer(1, Math.floor(a.sampleRate * .04), a.sampleRate), ch = b.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length); const s0 = a.createBufferSource(), f = a.createBiquadFilter(), gg = a.createGain(); f.type = 'highpass'; f.frequency.value = 7000; gg.gain.value = .12; s0.buffer = b; s0.connect(f); f.connect(gg); gg.connect(g); s0.start(t); };
+      const kick = t => { const o = a.createOscillator(), gg = a.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + .18); gg.gain.setValueAtTime(.7, t); gg.gain.exponentialRampToValueAtTime(.0001, t + .25); o.connect(gg); gg.connect(g); o.start(t); o.stop(t + .3); };
       let next = a.currentTime + .15, step = 0;
       const tmr = setInterval(() => {
         while (next < a.currentTime + .5) {
           const bar = Math.floor(step / 8) % 4, e = step % 8, ch = prog[bar];
-          if (e === 0 || e === 4) { kick(next); v(bass[bar], next, .4, 'triangle', .25); }
-          if (e === 6) v(bass[bar] * 1.5, next, .2, 'triangle', .15);
-          if (e === 0) ch.forEach(f => v(f, next, sp * 8, 'triangle', .035));
+          if (e === 0 || e === 4) { kick(next); v(bass[bar], next, .4, 'triangle', .5); }
+          if (e === 6) v(bass[bar] * 1.5, next, .2, 'triangle', .35);
+          if (e === 0) ch.forEach(f => v(f, next, sp * 8, 'triangle', .1));
           if (e % 2 === 1) hat(next);
-          v(ch[[0, 1, 2, 1, 2, 0, 1, 2][e]] * 2, next, .16, 'sine', .05);
+          v(ch[[0, 1, 2, 1, 2, 0, 1, 2][e]] * 2, next, .18, 'triangle', .18);
           step++; next += sp;
         }
       }, 100);
