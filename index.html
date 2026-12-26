@@ -3201,7 +3201,7 @@ function Student() {
     } else if (ph === 'final') {
       const r = ranking(teams, scores).find(x => x.no === me.no);
       body = `<div class="card status"><div class="icon">🏆</div><h2>Quiz finished!</h2>${meta.showScores && r ? `<p class="big">Your team finished <b>${ord(r.rank)}</b> with <b>${r.pts}</b> points.</p>` : '<p class="mut">Look at the big screen for the winners.</p>'}<p class="mut">Thank you for playing.</p></div>`;
-      if (r && r.rank <= 3 && confettiFor !== 'final') { confettiFor = 'final'; setTimeout(() => confetti(140, 3500), 50); }
+      if (meta.showScores && r && r.rank <= 3 && confettiFor !== 'final') { confettiFor = 'final'; setTimeout(() => confetti(140, 3500), 50); }
     } else {
       body = `<div class="card status"><h2>Watch the big screen</h2></div>`;
     }
