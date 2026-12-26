@@ -303,6 +303,7 @@ label{font-size:13px;color:var(--mut);font-weight:600;display:block;margin:0 0 4
 
 .demobox{position:fixed;inset:0;background:#000;z-index:9999;display:none;align-items:center;justify-content:center}.demobox.on{display:flex}.demobox video{width:100%;height:100%;object-fit:contain}
 .fsbtn{position:fixed;right:1vw;bottom:1vw;z-index:10000;opacity:0;transition:opacity .3s;background:transparent;color:rgba(60,64,110,.55);border:0;padding:4px 8px;font:600 26px/1 system-ui,sans-serif;cursor:pointer}.fsbtn.show{opacity:1}.fsbtn:hover{color:rgba(60,64,110,.9)}
+.tf-ask{margin-top:1.6vw;font-size:2vw;color:var(--mut);font-weight:600}.tf-ask b{color:var(--ink,#1e2050)}.jconfirm{position:fixed;inset:0;background:rgba(20,22,50,.55);z-index:999;display:flex;align-items:center;justify-content:center;padding:18px}.jconfirm .card{max-width:420px;width:100%}.jconfirm h2{margin:0 0 10px}.jc-team{font-size:22px;font-weight:800;margin-bottom:6px}.jconfirm ol{margin:6px 0 10px 22px;padding:0;font-size:17px;line-height:1.5}.jc-b{display:flex;gap:10px}.jc-b button{flex:1}
 </style></head>
 <body><div id="app"></div>
 <script>/* QR code generator (MIT, Kazuhiko Arase) */
@@ -3007,6 +3008,16 @@ function Student() {
     if (members.length < 2) return err('Type the names of at least 2 team members.');
     if (!meta.reg) return err('Registration is closed.');
     if (Object.values(teams).some(t => t.name.toLowerCase() === name.toLowerCase())) return err('Another team already uses that name.');
+    const sure = await new Promise(res => {
+      const ov = document.createElement('div'); ov.className = 'jconfirm';
+      ov.innerHTML = `<div class="card"><h2>Is this correct?</h2><div class="jc-team">${pickAv} ${esc(name)}</div><ol>${members.map(m => `<li>${esc(m)}</li>`).join('')}</ol>
+        <p class="mut">You can't change this after you join.</p><div class="jc-b"><button class="sec" data-a="0">✏️ Change</button><button class="confirm" data-a="1">✓ Yes, join</button></div></div>`;
+      ov.onclick = e => { const b = e.target.closest('[data-a]'); if (b) { ov.remove(); res(b.dataset.a === '1'); } };
+      document.body.appendChild(ov);
+    });
+    if (!sure) return;
+    if (!meta.reg) return err('Registration is closed.');
+    if (Object.values(teams).some(t => t.name.toLowerCase() === name.toLowerCase())) return err('Another team already uses that name.');
     busy = true; err('');
     $('#join').textContent = 'Joining…';
     const code = String(1000 + rand(9000)), max = meta.maxTeams || 30;
@@ -3382,7 +3393,7 @@ function Screen() {
       } else if (T === 'tune') {
         main = head + `<h1 class="qtext">${esc(current.text)}</h1><div class="qbody"><div class="eqbox"><div class="eq ${ytPlaying ? 'on' : ''}" id="eq">${'<i></i>'.repeat(9)}</div><div class="eqlbl">${isRev ? '🎶 Sing along!' : current.bonus ? '🎵 Bonus question' : '🎵 Listen carefully…'}</div></div>${tiles('sopts')}</div>` + after;
       } else if (T === 'tf') {
-        main = head + `<div class="tfq"><div class="tf-name">${esc(current.text)}</div>${current.claim ? `<div class="tf-claim">“${esc(current.claim)}”</div>` : ''}</div>${tiles('sopts two')}` + after;
+        main = head + `<div class="tfq"><div class="tf-name">${esc(current.text)}</div>${current.claim ? `<div class="tf-claim">“${esc(current.claim)}”</div>` : ''}${current.ask && ph !== 'reveal' ? `<div class="tf-ask">💬 You could ask: <b>${esc(current.ask)}</b></div>` : ''}</div>${tiles('sopts two')}` + after;
       } else if (!showT) {
         main = head + `<div class="pptq"><div class="n">Question ${current.num}</div><div class="s">Look at the slide · answer on your phone</div>
           <div class="pptletters">${LET.map((L, i) => `<div class="bg${L}" style="${isRev && i !== reveal.correct ? 'opacity:.2' : ''}">${L}</div>`).join('')}</div>
@@ -3565,6 +3576,7 @@ function Host() {
           <div><label>Time (seconds)</label><input data-f="time" type="number" min="5" max="300" value="${q.time}"></div>
           <div><label>Points</label><input data-f="points" type="number" min="0" max="1000" value="${q.points}"></div>
           <div class="full"><label>The claim (optional – shown on screen while they tell the story)</label><textarea data-f="claim" rows="2" placeholder="e.g. I once got lost in IKEA for 3 hours">${esc(q.claim || '')}</textarea></div>
+          <div class="full"><label>Question students could ask (optional – shown on screen)</label><input data-f="ask" value="${esc(q.ask || '')}" placeholder="e.g. How did you get out?"></div>
           <div class="half"><label>Answer</label><select data-tfc><option value="" ${q.correct == null ? 'selected' : ''}>Decide on the night (press TRUTH / LIE when revealing)</option><option value="0" ${q.correct === 0 ? 'selected' : ''}>Truth</option><option value="1" ${q.correct === 1 ? 'selected' : ''}>Lie</option></select></div>`;
       } else {
         fields = `<div class="full"><label>Question</label><textarea data-f="text" rows="2">${esc(q.text)}</textarea></div>` + optRows(q, i);
@@ -3701,7 +3713,7 @@ function Host() {
   function publicQ(i) {
     const q = Q(i), T = qType(q);
     const o = { num: i + 1, total: secret.quiz.questions.length, type: T, label: qLabel(i), round: q.round || '', text: q.text || '', options: (q.options || []).map(o => String(o || '')), points: q.points, double: !!q.double, tiebreak: !!q.tiebreak, bonus: !!q.bonus, wager: !!q.wager };
-    if (T === 'tf') o.claim = q.claim || '';
+    if (T === 'tf') { o.claim = q.claim || ''; o.ask = q.ask || ''; }
     if (T === 'next') o.free = !(+q.pauseAt);
     if (T === 'mc') { o.image = q.image || ''; o.audio = q.audio || ''; o.video = q.video || ''; o.emoji = q.emoji || ''; }
     return o;
