@@ -304,6 +304,22 @@ label{font-size:13px;color:var(--mut);font-weight:600;display:block;margin:0 0 4
 .demobox{position:fixed;inset:0;background:#000;z-index:9999;display:none;align-items:center;justify-content:center}.demobox.on{display:flex}.demobox video{width:100%;height:100%;object-fit:contain}
 .fsbtn{position:fixed;right:1vw;bottom:1vw;z-index:10000;opacity:0;transition:opacity .3s;background:transparent;color:rgba(60,64,110,.55);border:0;padding:4px 8px;font:600 26px/1 system-ui,sans-serif;cursor:pointer}.fsbtn.show{opacity:1}.fsbtn:hover{color:rgba(60,64,110,.9)}
 .tf-ask{margin-top:1.6vw;font-size:2vw;color:var(--mut);font-weight:600}.tf-ask b{color:var(--ink,#1e2050)}.jconfirm{position:fixed;inset:0;background:rgba(20,22,50,.55);z-index:999;display:flex;align-items:center;justify-content:center;padding:18px}.jconfirm .card{max-width:420px;width:100%}.jconfirm h2{margin:0 0 10px}.jc-team{font-size:22px;font-weight:800;margin-bottom:6px}.jconfirm ol{margin:6px 0 10px 22px;padding:0;font-size:17px;line-height:1.5}.jc-b{display:flex;gap:10px}.jc-b button{flex:1}
+
+.board1.race{position:relative;display:block}.race .brow{position:absolute;left:0;right:0;animation:none}.race .brow.done .fire{opacity:1;transform:scale(1)}
+.fire{display:inline-block;margin-left:1vw;font-size:.75em;color:#fff;background:linear-gradient(90deg,#f97316,#ef4444);padding:.15vw .9vw;border-radius:2vw;opacity:0;transform:scale(.4);transition:all .5s .2s;box-shadow:0 0 1.2vw rgba(239,68,68,.7);animation:glow 1.2s infinite alternate}
+@keyframes glow{to{box-shadow:0 0 2.4vw rgba(249,115,22,.95)}}
+.fintro{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.fintro .ftrophy{font-size:14vw;animation:bob 1.4s ease-in-out infinite alternate}.fintro h1{font-size:6vw;margin:1vw 0 .5vw;color:var(--acc)}.fintro p{font-size:2.6vw;color:var(--mut);font-weight:700}
+@keyframes bob{to{transform:translateY(-1.5vw) rotate(4deg)}}
+.fcount .brow{font-size:2.2vw;margin-bottom:.8vw}.fcount .brow.newest{animation:dropin .7s cubic-bezier(.2,1.4,.4,1) both;border:.25vw solid var(--acc);box-shadow:0 1vw 3vw rgba(59,63,182,.25)}
+@keyframes dropin{from{opacity:0;transform:translateY(-6vw) scale(1.15)}}
+.fcard{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;animation:zoomin .9s cubic-bezier(.2,1.3,.4,1) both;position:relative;z-index:2}
+@keyframes zoomin{from{opacity:0;transform:scale(.3)}}
+.fmedal{font-size:9vw;line-height:1}.flabel{font-size:3.2vw;font-weight:900;color:var(--mut);text-transform:uppercase;letter-spacing:.2vw}.fav{font-size:10vw;line-height:1.1;margin:.6vw 0}.fname{font-size:5.6vw;font-weight:900;color:var(--acc);line-height:1.05}.fpts{font-size:2.6vw;font-weight:800;margin-top:.6vw}.fmem{font-size:2.1vw;color:var(--mut);font-weight:700;margin-top:1.2vw;max-width:80vw}
+.fcard.win{animation-delay:1.4s}.fcard.win .fname{font-size:7vw;background:linear-gradient(90deg,#3B3FB6,#8A4FD8,#DB2777);-webkit-background-clip:text;background-clip:text;color:transparent}.fcard.win .flabel{color:#8A4FD8}
+.spot{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,0) 22vw,rgba(15,17,45,.85) 48vw);animation:spot 1.4s ease both}
+@keyframes spot{from{background:radial-gradient(circle at 50% 50%,rgba(255,255,255,0) 0vw,rgba(15,17,45,.95) 4vw)}}
+.fco{text-align:center;font-size:2.6vw;font-weight:800;position:relative;z-index:2;margin-top:-2vw}
+.faward{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;animation:zoomin .8s cubic-bezier(.2,1.3,.4,1) both}.faward .aic{font-size:11vw}.faward .atitle{font-size:4.6vw;font-weight:900;color:var(--acc)}.faward .adet{font-size:2.6vw;color:var(--mut);font-weight:700;margin-top:1vw}
 </style></head>
 <body><div id="app"></div>
 <script>/* QR code generator (MIT, Kazuhiko Arase) */
@@ -2713,6 +2729,16 @@ function ranking(teams, scores) {
   let r = 0; arr.forEach((x, i) => { if (i === 0 || x.pts !== arr[i - 1].pts || x.tb !== arr[i - 1].tb) r = i + 1; x.rank = r; });
   return arr;
 }
+function finalSteps(r, awards) {
+  const st = [['intro']], cnt = Math.min(r.length, 10);
+  for (let i = cnt - 1; i >= 3; i--) st.push(['place', i]);
+  if (r.length >= 3) st.push(['podium', 2]);
+  if (r.length >= 2) st.push(['podium', 1]);
+  if (r.length >= 1) st.push(['winner', 0]);
+  (awards || []).forEach((a, j) => st.push(['award', j]));
+  st.push(['all']); return st;
+}
+const ORD = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
 function isOnline(presence, k) { const t = presence?.[k]; return !!t && DB.now() - t < 25000; }
 
 const AVATARS = ['🦊', '🐼', '🐨', '🐸', '🐙', '🦄', '🐬', '🦋', '🐳', '🦖', '🦉', '🐧', '🦩', '🐢', '🐺', '🦈'];
@@ -3334,7 +3360,7 @@ function Screen() {
       if (!meta.voting && prevS.voting && meta.voteClosed && timerLeft(meta.timer) <= 0) Sound.timeup();
       if (ph === 'reveal' && prevS.ph !== 'reveal') Sound.reveal();
       if (ph === 'board' && prevS.ph !== 'board') Sound.drum();
-      if (ph === 'final' && prevS.ph !== 'final') Sound.fanfare();
+      if (ph === 'final' && prevS.ph !== 'final' && meta.fstep == null) Sound.fanfare();
       if (ph === 'lobby' && nTeams > prevS.nTeams) Sound.pop();
       if (ph === 'question' && (meta.stage || 0) > (prevS.stage || 0)) Sound.open();
     }
@@ -3343,7 +3369,7 @@ function Screen() {
     const T = JSON.stringify(teams), S = JSON.stringify(scores);
     const key = ph + '|' + meta.title + '|' + (ph === 'lobby' ? T + meta.reg
       : ph === 'question' || ph === 'reveal' ? [meta.qkey, meta.voting, meta.voteClosed, meta.showQText, meta.stage, !!meta.timer, pic?.src, JSON.stringify(reveal), JSON.stringify(current)].join('|')
-      : ph === 'board' || ph === 'final' ? T + S + meta.boardTop + JSON.stringify(boardPrev)
+      : ph === 'board' || ph === 'final' ? T + S + meta.boardTop + JSON.stringify(boardPrev) + '|' + meta.fstep + JSON.stringify(meta.awards || null)
       : ph === 'wager' ? JSON.stringify(current) + Object.keys(bets).length + '/' + nTeams
       : ph === 'wheel' || ph === 'box' ? JSON.stringify(meta.special)
       : JSON.stringify(current));
@@ -3410,15 +3436,36 @@ function Screen() {
       main = `<div class="center"><div class="cancelled">This question has been cancelled</div></div>`;
     } else if (ph === 'board') {
       const r0 = ranking(teams, scores), r = +meta.boardTop ? r0.slice(0, +meta.boardTop) : r0, n = r.length;
+      const pv = k => { const v = boardPrev[k]; return v && typeof v === 'object' ? v : v ? { r: v, p: null } : null; };
+      const prevOrder = r0.slice().sort((a, b) => ((pv(a.k)?.r ?? 999) - (pv(b.k)?.r ?? 999)) || a.no - b.no).map(x => x.k);
       main = `<h1 class="board-t">${+meta.boardTop && r0.length > r.length ? 'Leaderboard · Top ' + r.length : 'Leaderboard'}</h1>
-        <div class="scrollbox" data-autoscroll="4500"><div class="board1">${r.map((x, i) => `<div class="brow ${x.rank <= 3 ? 'top' + x.rank : ''}" style="animation-delay:${Math.min(i, 12) * 0.06}s"><span class="r">${x.rank}</span><span class="av2">${esc(x.avatar)}</span><span class="nm"><i>${x.no}</i>${esc(x.name)}</span>${moveHTML(x)}<span class="p">${x.pts}</span></div>`).join('')}</div></div>`;
+        <div class="scrollbox" data-autoscroll="7000"><div class="board1 race">${r.map((x, i) => { const q = pv(x.k), d = q ? q.r - x.rank : 0, fi = prevOrder.indexOf(x.k);
+          return `<div class="brow ${x.rank <= 3 ? 'top' + x.rank : ''}" data-i="${i}" data-from="${fi < 0 ? r0.length : fi}" data-p0="${q && q.p != null ? q.p : x.pts}" data-p1="${x.pts}"><span class="r">${x.rank}</span><span class="av2">${esc(x.avatar)}</span><span class="nm"><i>${x.no}</i>${esc(x.name)}${d >= 2 ? `<b class="fire">🔥 +${d} places</b>` : ''}</span>${moveHTML(x)}<span class="p">${x.pts}</span></div>`; }).join('')}</div></div>`;
     } else if (ph === 'final') {
-      const r = ranking(teams, scores);
-      const p = [r[1], r[0], r[2]];
-      main = `<h1 class="board-t" style="font-size:4.4vw">🏆 Final results</h1><div class="podium">${p.map((x, i) => x ? `<div class="pod p${[2, 1, 3][i]}"><div class="pav">${esc(x.avatar)}</div><div class="nm">${esc(x.name)}</div><div class="pts">${x.pts} points</div><div class="blk">${x.rank}</div></div>` : '').join('')}</div>
+      const r = ranking(teams, scores), steps = finalSteps(r, meta.awards), stp = steps[Math.min(+meta.fstep || 0, steps.length - 1)];
+      const mem = x => (teams[x.k]?.members || []).map(esc).join(' · ');
+      const big = (x, cls, medal, label) => `<div class="fcard ${cls}"><div class="fmedal">${medal}</div><div class="flabel">${label}</div><div class="fav">${esc(x.avatar)}</div><div class="fname">${esc(x.name)}</div><div class="fpts">${x.pts} points</div><div class="fmem">${mem(x)}</div></div>`;
+      if (meta.fstep == null || stp[0] === 'all') {
+        const p = [r[1], r[0], r[2]];
+        main = `<h1 class="board-t" style="font-size:4.4vw">🏆 Final results</h1><div class="podium">${p.map((x, i) => x ? `<div class="pod p${[2, 1, 3][i]}"><div class="pav">${esc(x.avatar)}</div><div class="nm">${esc(x.name)}</div><div class="pts">${x.pts} points</div><div class="blk">${x.rank}</div></div>` : '').join('')}</div>
         ${r.length > 3 && +meta.boardTop !== 3 ? `<div class="board1 finalrest">${r.slice(3, +meta.boardTop || r.length).map(x => `<div class="brow"><span class="r">${x.rank}</span><span class="av2">${esc(x.avatar)}</span><span class="nm"><i>${x.no}</i>${esc(x.name)}</span><span class="p">${x.pts}</span></div>`).join('')}</div>` : ''}`;
+      } else if (stp[0] === 'intro') {
+        main = `<div class="fintro"><div class="ftrophy">🏆</div><h1>Final results</h1><p>Who will be the champions?</p></div>`;
+      } else if (stp[0] === 'place') {
+        const cnt = Math.min(r.length, 10), shown = r.slice(stp[1], cnt);
+        main = `<h1 class="board-t">The countdown: ${ORD(r[cnt - 1].rank)} to ${ORD(r[3].rank)} place</h1><div class="board1 fcount">${shown.map((x, j) => `<div class="brow ${j === 0 ? 'newest' : ''}"><span class="r">${x.rank}</span><span class="av2">${esc(x.avatar)}</span><span class="nm"><i>${x.no}</i>${esc(x.name)}</span><span class="p">${x.pts}</span></div>`).join('')}</div>`;
+      } else if (stp[0] === 'podium') {
+        const x = r[stp[1]]; main = big(x, 'p' + (stp[1] + 1), stp[1] === 1 ? '🥈' : '🥉', ORD(x.rank) + ' place');
+      } else if (stp[0] === 'winner') {
+        const x = r[0], co = r.filter(y => y.rank === 1).slice(1);
+        main = `<div class="spot"></div>` + big(x, 'win', '🥇', co.length ? 'Joint winners!' : 'The winner is…') + (co.length ? `<div class="fco">and ${co.map(y => esc(y.avatar) + ' ' + esc(y.name)).join(', ')}</div>` : '');
+      } else if (stp[0] === 'award') {
+        const a = meta.awards[stp[1]], x = r.find(y => y.k === a.k) || { avatar: '🎯', name: '', pts: 0, k: a.k };
+        main = `<div class="faward"><div class="aic">${a.icon}</div><div class="atitle">${esc(a.title)}</div><div class="fav">${esc(x.avatar)}</div><div class="fname">${esc(x.name)}</div><div class="adet">${esc(a.detail)}</div></div>`;
+      }
     }
-    app.innerHTML = `<div class="scr">${top()}<div class="scr-main ${ph === 'final' ? 'scrollbox' : ''}" ${ph === 'final' ? 'data-autoscroll="9000"' : ''}>${main}</div>${unlocked ? '' : '<div class="overlay" id="unlock"><b>Click to start the projector screen</b><span>Goes full screen and allows sound and video</span></div>'}</div>`;
+    const finalAll = ph === 'final' && (meta.fstep == null || (() => { const st = finalSteps(ranking(teams, scores), meta.awards); return st[Math.min(+meta.fstep, st.length - 1)][0] === 'all'; })());
+    app.innerHTML = `<div class="scr">${top()}<div class="scr-main ${finalAll ? 'scrollbox' : ''}" ${finalAll ? 'data-autoscroll="9000"' : ''}>${main}</div>${unlocked ? '' : '<div class="overlay" id="unlock"><b>Click to start the projector screen</b><span>Goes full screen and allows sound and video</span></div>'}</div>`;
     autoFit(ph); autoScroll();
     const slot = $('#picSlot');
     if (slot && pic) {
@@ -3427,7 +3474,8 @@ function Screen() {
       if (ph !== 'reveal') picQSrc = pic.src;
       slot.prepend(picHost); picView.set(pic, ph === 'reveal' ? (fresh ? 0 : 3) : (fresh ? 0 : Math.min(2, meta.stage || 0)), !fresh);
     }
-    if (enteredFinal) setTimeout(() => confetti(260, 6000), 1900);
+    if (ph === 'final') finalFx();
+    if (ph === 'board') raceAnim();
     const wh = $('#wheel');
     if (wh) {
       const n = +wh.dataset.spin, to = +wh.dataset.to;
@@ -3444,8 +3492,37 @@ function Screen() {
     tick();
     if (ph === 'reveal') requestAnimationFrame(() => $$('.bar .f').forEach(f => f.style.height = f.dataset.h));
   }
+  let raceKey = '', fxStep = null;
+  function raceAnim() {
+    const box = $('.race'); if (!box) return;
+    const rows = $$('.brow', box); if (!rows.length) return;
+    const H = rows[0].offsetHeight + parseFloat(getComputedStyle(box).rowGap || 0);
+    box.style.height = rows.length * H + 'px';
+    const key = JSON.stringify(boardPrev) + '|' + rows.map(x => x.dataset.p1).join(',');
+    const place = (el, i) => { el.style.top = i * H + 'px'; };
+    if (key === raceKey) { rows.forEach(el => { el.style.transition = 'none'; place(el, +el.dataset.i); el.classList.add('done'); }); return; }
+    raceKey = key;
+    rows.forEach(el => { el.style.transition = 'none'; place(el, Math.min(+el.dataset.from, rows.length)); $('.p', el).textContent = el.dataset.p0; });
+    void box.offsetWidth;
+    setTimeout(() => {
+      rows.forEach(el => { el.style.transition = 'top 1.8s cubic-bezier(.6,0,.2,1)'; place(el, +el.dataset.i); });
+      const t0 = performance.now();
+      const step = t => { const k = Math.min(1, (t - t0) / 1600); rows.forEach(el => { const a = +el.dataset.p0, b = +el.dataset.p1; $('.p', el).textContent = Math.round(a + (b - a) * k); }); if (k < 1) requestAnimationFrame(step); else rows.forEach(el => el.classList.add('done')); };
+      requestAnimationFrame(step);
+    }, 900);
+  }
+  function finalFx() {
+    const r = ranking(teams, scores), steps = finalSteps(r, meta.awards), i = Math.min(+meta.fstep || 0, steps.length - 1), stp = meta.fstep == null ? ['all'] : steps[i];
+    const key = (meta.fstep ?? 'x') + ''; if (fxStep === key) return; const first = fxStep === null; fxStep = key; if (first && meta.fstep == null) return;
+    const snd = unlocked && !PREVIEW && meta.sound !== false;
+    if (stp[0] === 'intro' || stp[0] === 'place') { if (snd) Sound.drum(); }
+    else if (stp[0] === 'podium') { if (snd) Sound.fanfare(); confetti(80, 2500); }
+    else if (stp[0] === 'winner') { if (snd) { Sound.drum(); setTimeout(() => Sound.fanfare(), 1500); } setTimeout(() => confetti(320, 7000), 1500); }
+    else if (stp[0] === 'award') { if (snd) Sound.pop?.(); confetti(60, 2000); }
+    else if (stp[0] === 'all') { if (snd) Sound.fanfare(); confetti(200, 5000); }
+  }
   function moveHTML(x) {
-    const p = boardPrev[x.k];
+    const p0 = boardPrev[x.k], p = p0 && typeof p0 === 'object' ? p0.r : p0;
     if (!Object.keys(boardPrev).length) return '';
     if (!p) return '<span class="mv new">NEW</span>';
     const d = p - x.rank;
@@ -3896,7 +3973,7 @@ function Host() {
         if (ans[k] && ans[k].c === corr) { awarded[k] = { pts: b, tb: 0 }; pub[k] = b; wagerWon++; } else { awarded[k] = { pts: -b, tb: 0 }; wagerLost++; }
       }
     }
-    secret.results['q' + i] = { awarded, correct: corr, answers: Object.fromEntries(Object.entries(ans).map(([k, a]) => [k, a.c])), jokers };
+    secret.results['q' + i] = { awarded, correct: corr, answers: Object.fromEntries(Object.entries(ans).map(([k, a]) => [k, a.c])), jokers, fast: total ? Object.fromEntries(Object.entries(ans).filter(([k, a]) => a.c === corr && a.l != null).map(([k, a]) => [k, Math.round(1000 * a.l / total) / 1000])) : null, bets: betPub || null };
     await saveSecret('results/q' + i, secret.results['q' + i]);
     const sc = await recompute();
     let hot = null;
@@ -3945,12 +4022,28 @@ function Host() {
   async function toggleBoard() {
     if (meta.voting) await closeVoting();
     if (meta.phase === 'board') return upMeta({ phase: meta.prevPhase && meta.prevPhase !== 'board' ? meta.prevPhase : 'lobby' });
-    const now = Object.fromEntries(ranking(teams, scores).map(x => [x.k, x.rank]));
+    const now = Object.fromEntries(ranking(teams, scores).map(x => [x.k, { r: x.rank, p: x.pts }]));
     await DB.set(P() + '/boardPrev', secret.lastBoard || null);
     secret.lastBoard = now; await saveSecret('lastBoard', now);
     await upMeta({ phase: 'board', prevPhase: meta.phase, voting: false });
   }
-  async function endQuiz() { if (!confirm('End the quiz and show the final podium?')) return; if (meta.voting) await closeVoting(); clearBots(); await upMeta({ phase: 'final', voting: false }); }
+  async function endQuiz() { if (!confirm('End the quiz and start the final results countdown?')) return; if (meta.voting) await closeVoting(); clearBots(); await upMeta({ phase: 'final', voting: false, fstep: 0, awards: computeAwards() }); }
+  function computeAwards() {
+    const cor = {}, fs = {}, fn = {}; let bet = null;
+    secret.quiz.questions.forEach((q, i) => {
+      const r = secret.results['q' + i]; if (!r) return;
+      for (const [k, c] of Object.entries(r.answers || {})) if (r.correct != null && c === r.correct && teams[k]) cor[k] = (cor[k] || 0) + 1;
+      for (const [k, f] of Object.entries(r.fast || {})) if (teams[k]) { fs[k] = (fs[k] || 0) + f; fn[k] = (fn[k] || 0) + 1; }
+      for (const [k, b] of Object.entries(r.bets || {})) if (teams[k] && b > 0 && (!bet || b > bet.b)) bet = { k, b, won: (r.awarded?.[k]?.pts || 0) > 0 };
+    });
+    const best = (o, f = v => v) => { let bk = null; for (const k of Object.keys(o)) if (bk == null || f(o[k], k) > f(o[bk], bk)) bk = k; return bk; };
+    const out = [];
+    const fk = best(Object.fromEntries(Object.keys(fs).filter(k => fn[k] >= 3).map(k => [k, fs[k] / fn[k]])));
+    if (fk) out.push({ icon: '🚀', title: 'Fastest team', k: fk, detail: 'The quickest correct answers all game!' });
+    const ck = best(cor); if (ck) out.push({ icon: '🎯', title: 'Most correct answers', k: ck, detail: cor[ck] + ' correct answers' });
+    if (bet) out.push({ icon: '💰', title: 'Bravest bet', k: bet.k, detail: 'Bet ' + bet.b + ' points – and ' + (bet.won ? 'WON! 🎉' : 'lost it 😅') });
+    return out;
+  }
   async function adjust(k, d) { secret.adjust[k] = (secret.adjust[k] || 0) + d; await saveSecret('adjust/' + k, secret.adjust[k]); await recompute(); }
   async function rename(k) { const n = prompt('New name for team ' + tno(k), teams[k]?.name || ''); if (n && n.trim()) await DB.set(`${P()}/teams/${k}/name`, n.trim().slice(0, 24)); }
   async function removeTeam(k) {
@@ -4012,6 +4105,7 @@ function Host() {
         <button id="scr">🖥 Open projector screen</button><button class="sec" id="pv">${previewOn ? 'Hide preview' : '👁 Preview projector'}</button><button class="sec" id="phone">📱 Test phone</button>
         <button class="sec" id="lobby">QR / lobby</button>
         <select id="topSel" class="sec" title="How many teams the leaderboard and final results show" style="width:auto">${[3, 5, 10, 15, 20, 0].map(n => `<option value="${n}" ${(+meta.boardTop || 0) === n ? 'selected' : ''}>${n ? 'Show top ' + n : 'Show all teams'}</option>`).join('')}</select>
+        ${ph === 'final' && meta.fstep != null ? (() => { const st = finalSteps(ranking(teams, scores), meta.awards), i = +meta.fstep, nx = st[i + 1]; const lab = !nx ? '' : nx[0] === 'place' ? 'Reveal ' + ORD(nx[1] + 1) + ' place' : nx[0] === 'podium' ? 'Reveal ' + ORD(nx[1] + 1) + ' place 🏅' : nx[0] === 'winner' ? 'Reveal the WINNER 🥇' : nx[0] === 'award' ? 'Award: ' + meta.awards[nx[1]].title : 'Show all results'; return (nx ? `<button class="warn" id="fnext">▶ ${lab}</button>` : '') + (i > 0 ? '<button class="sec" id="fback">◀ Back</button>' : '') + (nx ? '<button class="sec" id="fall">⏭ Skip to all results</button>' : ''); })() : ''}
         ${meta.demo ? `<button class="warn" id="demoB">■ Stop how-to video</button><button class="sec" id="demoP">${meta.demoPaused ? '▶ Continue video' : '⏸ Pause video'}</button><button class="sec" id="demoS">${meta.demoSound ? '🔇 Mute video' : '🔊 Video sound on'}</button>` : '<button class="sec" id="demoB" title="Play the How to play video on the projector">🎬 How-to video</button>'}
         <button class="sec" id="wheelB" title="Spin the prize wheel for one team (between rounds)">🎡 Spin wheel</button>
         ${ph === 'box' && !meta.special?.opened ? '<button class="ok" id="boxOpen">🎁 Open the box!</button>' : '<button class="sec" id="boxB" title="Mystery box for one team (e.g. the leader at half-time)">🎁 Mystery box</button>'}
@@ -4077,7 +4171,7 @@ function Host() {
     on('round', () => showRound(sel)); on('show', () => showQuestion(sel)); on('open', openVoting); on('close', closeVoting); on('rev', () => doReveal()); on('board', toggleBoard);
     on('pause', pauseResume); on('ext', () => extend(10)); on('rst', resetTimer); on('cancel', cancelQ); on('repeat', repeatQ);
     on('play', () => playMedia('play')); on('stop', () => playMedia('stop')); on('bots', addBots);
-    on('demoB', () => upMeta({ demo: meta.demo ? null : Date.now(), demoSound: null, demoPaused: null })); on('demoP', () => upMeta({ demoPaused: !meta.demoPaused })); on('demoS', () => upMeta({ demoSound: !meta.demoSound })); on('clue', nextClue); { const ts = $('#topSel'); if (ts) ts.onchange = e => upMeta({ boardTop: +e.target.value }); } on('betB', () => openBetting(sel)); on('wheelB', spinWheel); on('boxB', mysteryBox); on('boxOpen', openBox); on('revT', () => doReveal(0)); on('revL', () => doReveal(1));
+    on('demoB', () => upMeta({ demo: meta.demo ? null : Date.now(), demoSound: null, demoPaused: null })); on('demoP', () => upMeta({ demoPaused: !meta.demoPaused })); on('demoS', () => upMeta({ demoSound: !meta.demoSound })); on('fnext', () => upMeta({ fstep: (+meta.fstep || 0) + 1 })); on('fback', () => upMeta({ fstep: Math.max(0, (+meta.fstep || 0) - 1) })); on('fall', () => upMeta({ fstep: finalSteps(ranking(teams, scores), meta.awards).length - 1 })); on('clue', nextClue); { const ts = $('#topSel'); if (ts) ts.onchange = e => upMeta({ boardTop: +e.target.value }); } on('betB', () => openBetting(sel)); on('wheelB', spinWheel); on('boxB', mysteryBox); on('boxOpen', openBox); on('revT', () => doReveal(0)); on('revL', () => doReveal(1));
     on('clip', () => playYT('clip')); on('chorus', () => playYT('chorus')); on('ystop', () => playYT('ystop')); on('restB', () => playYT('rest')); on('vPause', () => upMeta({ media: { cmd: 'ypause', n: (meta.media?.n || 0) + 1 } })); on('vPlay', () => upMeta({ media: { cmd: 'yplay', n: (meta.media?.n || 0) + 1 } }));
     $('#reg').onchange = e => upMeta({ reg: e.target.checked });
     $('#ss').onchange = e => upMeta({ showScores: e.target.checked });
